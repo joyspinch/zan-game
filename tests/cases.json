@@ -1,0 +1,501 @@
+{
+  "anim_player": {
+    "arc": true,
+    "out": "tests/conformance/anim_player.out",
+    "src": "tests/conformance/anim_player.zan"
+  },
+  "animation_pipeline": {
+    "arc": true,
+    "out": "tests/conformance/animation_pipeline.out",
+    "src": "tests/conformance/animation_pipeline.zan"
+  },
+  "assets_store": {
+    "arc": true,
+    "out": "tests/conformance/assets_store.out",
+    "src": "tests/conformance/assets_store.zan"
+  },
+  "audio_dsp": {
+    "arc": true,
+    "out": "tests/conformance/audio_dsp.out",
+    "src": "tests/conformance/audio_dsp.zan"
+  },
+  "bvh_toggle_triangles": {
+    "arc": true,
+    "out": "tests/conformance/bvh_toggle_triangles.out",
+    "src": "tests/conformance/bvh_toggle_triangles.zan"
+  },
+  "conformance_gui_game_asset_tool_retained_input": {
+    "env": {
+      "ZAN_RT_HARD": "1"
+    },
+    "flags": [
+      "@sdk/tools/game_asset_tool/GameAssetModel.zan",
+      "@sdk/tools/game_asset_tool/GameAssetPreview.zan",
+      "@sdk/tools/game_asset_tool/GameAssetToolAction.zan",
+      "@sdk/tools/game_asset_tool/GameAssetToolBinding.zan",
+      "@sdk/tools/game_asset_tool/GameAssetToolLoop.zan",
+      "@sdk/tools/game_asset_tool/GameAssetToolView.zan",
+      "@sdk/tools/game_asset_tool/GameAssetViewport.zan",
+      "@sdk/tools/game_asset_tool/PaperdollPart.zan",
+      "@sdk/tools/game_asset_tool/ToolUtil.zan",
+      "--subsystem",
+      "console",
+      "-g",
+      "--check-leaks",
+      "--arc-guard",
+      "--strict-runtime"
+    ],
+    "out": "tests/gui/game_asset_tool_retained_input_test.out",
+    "src": "tests/gui/game_asset_tool_retained_input_test.zan"
+  },
+  "ecs_world": {
+    "arc": true,
+    "out": "tests/conformance/ecs_world.out",
+    "src": "tests/conformance/ecs_world.zan"
+  },
+  "fps_combat_3d": {
+    "arc": true,
+    "out": "tests/conformance/fps_combat_3d.out",
+    "src": "tests/conformance/fps_combat_3d.zan"
+  },
+  "game_3d_anisobrushed_daltonize_profile": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_anisobrushed_daltonize_profile.out",
+    "src": "tests/conformance/game_3d_anisobrushed_daltonize_profile.zan"
+  },
+  "game_3d_bloom": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_bloom.out",
+    "src": "tests/conformance/game_3d_bloom.zan"
+  },
+  "game_3d_blueprint_streak_occlusion": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_blueprint_streak_occlusion.out",
+    "src": "tests/conformance/game_3d_blueprint_streak_occlusion.zan"
+  },
+  "game_3d_caustics_outline_octree": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_caustics_outline_octree.out",
+    "src": "tests/conformance/game_3d_caustics_outline_octree.zan"
+  },
+  "game_3d_commercial_base": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_commercial_base.out",
+    "src": "tests/conformance/game_3d_commercial_base.zan"
+  },
+  "game_3d_core": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_core.out",
+    "src": "tests/conformance/game_3d_core.zan"
+  },
+  "game_3d_crosshatch_scopeblur_probes": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_crosshatch_scopeblur_probes.out",
+    "src": "tests/conformance/game_3d_crosshatch_scopeblur_probes.zan"
+  },
+  "game_3d_cull_additive_vfx": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_cull_additive_vfx.out",
+    "src": "tests/conformance/game_3d_cull_additive_vfx.zan"
+  },
+  "game_3d_dissolve_clip_spatial": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_dissolve_clip_spatial.out",
+    "src": "tests/conformance/game_3d_dissolve_clip_spatial.zan"
+  },
+  "game_3d_dither_oilpaint_streaming": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_dither_oilpaint_streaming.out",
+    "src": "tests/conformance/game_3d_dither_oilpaint_streaming.zan"
+  },
+  "game_3d_ditherfade_duotone_particles": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_ditherfade_duotone_particles.out",
+    "src": "tests/conformance/game_3d_ditherfade_duotone_particles.zan"
+  },
+  "game_3d_emissive_map_uv_transform": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_emissive_map_uv_transform.out",
+    "src": "tests/conformance/game_3d_emissive_map_uv_transform.zan"
+  },
+  "game_3d_forcefield_glitch_ragdoll": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_forcefield_glitch_ragdoll.out",
+    "src": "tests/conformance/game_3d_forcefield_glitch_ragdoll.zan"
+  },
+  "game_3d_fxaa_chromatic_toon": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_fxaa_chromatic_toon.out",
+    "src": "tests/conformance/game_3d_fxaa_chromatic_toon.zan"
+  },
+  "game_3d_gltf_anim_shadow": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_gltf_anim_shadow.out",
+    "src": "tests/conformance/game_3d_gltf_anim_shadow.zan"
+  },
+  "game_3d_heathaze_splittone_csm": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_heathaze_splittone_csm.out",
+    "src": "tests/conformance/game_3d_heathaze_splittone_csm.zan"
+  },
+  "game_3d_hitflash_postfilm_ballistics": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_hitflash_postfilm_ballistics.out",
+    "src": "tests/conformance/game_3d_hitflash_postfilm_ballistics.zan"
+  },
+  "game_3d_holoscan_cinema_springcam": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_holoscan_cinema_springcam.out",
+    "src": "tests/conformance/game_3d_holoscan_cinema_springcam.zan"
+  },
+  "game_3d_icefrost_thermal_navgrid": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_icefrost_thermal_navgrid.out",
+    "src": "tests/conformance/game_3d_icefrost_thermal_navgrid.zan"
+  },
+  "game_3d_iridescence_nvg_bvh": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_iridescence_nvg_bvh.out",
+    "src": "tests/conformance/game_3d_iridescence_nvg_bvh.zan"
+  },
+  "game_3d_lavacrust_screenflash_camrig": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_lavacrust_screenflash_camrig.out",
+    "src": "tests/conformance/game_3d_lavacrust_screenflash_camrig.zan"
+  },
+  "game_3d_lit_instancing_parity": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_lit_instancing_parity.out",
+    "src": "tests/conformance/game_3d_lit_instancing_parity.zan"
+  },
+  "game_3d_normalmap_skybox": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_normalmap_skybox.out",
+    "src": "tests/conformance/game_3d_normalmap_skybox.zan"
+  },
+  "game_3d_pbr_lights_fog": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_pbr_lights_fog.out",
+    "src": "tests/conformance/game_3d_pbr_lights_fog.zan"
+  },
+  "game_3d_pbr_orm_cutout": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_pbr_orm_cutout.out",
+    "src": "tests/conformance/game_3d_pbr_orm_cutout.zan"
+  },
+  "game_3d_pbr_shading": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_pbr_shading.out",
+    "src": "tests/conformance/game_3d_pbr_shading.zan"
+  },
+  "game_3d_point_lights16": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_point_lights16.out",
+    "src": "tests/conformance/game_3d_point_lights16.zan"
+  },
+  "game_3d_portal_sepia_spatialhash": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_portal_sepia_spatialhash.out",
+    "src": "tests/conformance/game_3d_portal_sepia_spatialhash.zan"
+  },
+  "game_3d_postprocess_picking": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_postprocess_picking.out",
+    "src": "tests/conformance/game_3d_postprocess_picking.zan"
+  },
+  "game_3d_rainripples_tiltshift_lod": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_rainripples_tiltshift_lod.out",
+    "src": "tests/conformance/game_3d_rainripples_tiltshift_lod.zan"
+  },
+  "game_3d_render_scale": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_render_scale.out",
+    "src": "tests/conformance/game_3d_render_scale.zan"
+  },
+  "game_3d_rim_ibl_colorgrade": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_rim_ibl_colorgrade.out",
+    "src": "tests/conformance/game_3d_rim_ibl_colorgrade.zan"
+  },
+  "game_3d_scene_pipeline": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_scene_pipeline.out",
+    "src": "tests/conformance/game_3d_scene_pipeline.zan"
+  },
+  "game_3d_screen_lighting": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_screen_lighting.out",
+    "src": "tests/conformance/game_3d_screen_lighting.zan"
+  },
+  "game_3d_sky_occlusion": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_sky_occlusion.out",
+    "src": "tests/conformance/game_3d_sky_occlusion.zan"
+  },
+  "game_3d_soft_quality_lod_juice": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_soft_quality_lod_juice.out",
+    "src": "tests/conformance/game_3d_soft_quality_lod_juice.zan"
+  },
+  "game_3d_sonar_halftone_decal": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_sonar_halftone_decal.out",
+    "src": "tests/conformance/game_3d_sonar_halftone_decal.zan"
+  },
+  "game_3d_spot_hemi_lod": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_spot_hemi_lod.out",
+    "src": "tests/conformance/game_3d_spot_hemi_lod.zan"
+  },
+  "game_3d_subsurface_godrays_platform": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_subsurface_godrays_platform.out",
+    "src": "tests/conformance/game_3d_subsurface_godrays_platform.zan"
+  },
+  "game_3d_topcover_radialblur_animsm": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_topcover_radialblur_animsm.out",
+    "src": "tests/conformance/game_3d_topcover_radialblur_animsm.zan"
+  },
+  "game_3d_triplanar_heightfog_navgrid": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_triplanar_heightfog_navgrid.out",
+    "src": "tests/conformance/game_3d_triplanar_heightfog_navgrid.zan"
+  },
+  "game_3d_velvetsheen_lensdistort_matrix": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_velvetsheen_lensdistort_matrix.out",
+    "src": "tests/conformance/game_3d_velvetsheen_lensdistort_matrix.zan"
+  },
+  "game_3d_windsway_pixelate_charctrl": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_windsway_pixelate_charctrl.out",
+    "src": "tests/conformance/game_3d_windsway_pixelate_charctrl.zan"
+  },
+  "game_3d_worldgrid_crt_trail": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_worldgrid_crt_trail.out",
+    "src": "tests/conformance/game_3d_worldgrid_crt_trail.zan"
+  },
+  "game_3d_xray_frost_spline": {
+    "arc": true,
+    "out": "tests/conformance/game_3d_xray_frost_spline.out",
+    "src": "tests/conformance/game_3d_xray_frost_spline.zan"
+  },
+  "game_advanced_2d": {
+    "arc": true,
+    "out": "tests/conformance/game_advanced_2d.out",
+    "src": "tests/conformance/game_advanced_2d.zan"
+  },
+  "game_arcade2d": {
+    "arc": true,
+    "out": "tests/conformance/game_arcade2d.out",
+    "src": "tests/conformance/game_arcade2d.zan"
+  },
+  "game_asset_pipeline": {
+    "arc": true,
+    "out": "tests/conformance/game_asset_pipeline.out",
+    "src": "tests/conformance/game_asset_pipeline.zan"
+  },
+  "game_async_decoupling_test": {
+    "arc": true,
+    "out": "tests/conformance/game_async_decoupling_test.out",
+    "src": "tests/conformance/game_async_decoupling_test.zan"
+  },
+  "game_audio_bus": {
+    "arc": true,
+    "out": "tests/conformance/game_audio_bus.out",
+    "src": "tests/conformance/game_audio_bus.zan"
+  },
+  "game_character_pipeline": {
+    "arc": true,
+    "out": "tests/conformance/game_character_pipeline.out",
+    "src": "tests/conformance/game_character_pipeline.zan"
+  },
+  "game_collision_advanced": {
+    "arc": true,
+    "out": "tests/conformance/game_collision_advanced.out",
+    "src": "tests/conformance/game_collision_advanced.zan"
+  },
+  "game_combo_qte": {
+    "arc": true,
+    "out": "tests/conformance/game_combo_qte.out",
+    "src": "tests/conformance/game_combo_qte.zan"
+  },
+  "game_common": {
+    "arc": true,
+    "out": "tests/conformance/game_common.out",
+    "src": "tests/conformance/game_common.zan"
+  },
+  "game_complete_ecosystem_suite": {
+    "arc": true,
+    "out": "tests/conformance/game_complete_ecosystem_suite.out",
+    "src": "tests/conformance/game_complete_ecosystem_suite.zan"
+  },
+  "game_data_table": {
+    "arc": true,
+    "out": "tests/conformance/game_data_table.out",
+    "src": "tests/conformance/game_data_table.zan"
+  },
+  "game_debug": {
+    "arc": true,
+    "out": "tests/conformance/game_debug.out",
+    "src": "tests/conformance/game_debug.zan"
+  },
+  "game_engine_hardening": {
+    "arc": true,
+    "out": "tests/conformance/game_engine_hardening.out",
+    "src": "tests/conformance/game_engine_hardening.zan"
+  },
+  "game_engines_matrix": {
+    "arc": true,
+    "out": "tests/conformance/game_engines_matrix.out",
+    "src": "tests/conformance/game_engines_matrix.zan"
+  },
+  "game_foundation": {
+    "arc": true,
+    "out": "tests/conformance/game_foundation.out",
+    "src": "tests/conformance/game_foundation.zan"
+  },
+  "game_full_stress_and_invariants_suite": {
+    "arc": true,
+    "out": "tests/conformance/game_full_stress_and_invariants_suite.out",
+    "src": "tests/conformance/game_full_stress_and_invariants_suite.zan"
+  },
+  "game_graphics_framework": {
+    "arc": true,
+    "out": "tests/conformance/game_graphics_framework.out",
+    "src": "tests/conformance/game_graphics_framework.zan"
+  },
+  "game_hybrid_and_tools_suite": {
+    "arc": true,
+    "out": "tests/conformance/game_hybrid_and_tools_suite.out",
+    "src": "tests/conformance/game_hybrid_and_tools_suite.zan"
+  },
+  "game_mobile_controls": {
+    "arc": true,
+    "out": "tests/conformance/game_mobile_controls.out",
+    "src": "tests/conformance/game_mobile_controls.zan"
+  },
+  "game_model_pipe": {
+    "arc": true,
+    "out": "tests/conformance/game_model_pipe.out",
+    "src": "tests/conformance/game_model_pipe.zan"
+  },
+  "game_performance_benchmark_suite": {
+    "arc": true,
+    "out": "tests/conformance/game_performance_benchmark_suite.out",
+    "src": "tests/conformance/game_performance_benchmark_suite.zan"
+  },
+  "game_pipeline_suite": {
+    "arc": true,
+    "out": "tests/conformance/game_pipeline_suite.out",
+    "src": "tests/conformance/game_pipeline_suite.zan"
+  },
+  "game_popular_frameworks": {
+    "arc": true,
+    "out": "tests/conformance/game_popular_frameworks.out",
+    "src": "tests/conformance/game_popular_frameworks.zan"
+  },
+  "game_profile_sfx": {
+    "arc": true,
+    "out": "tests/conformance/game_profile_sfx.out",
+    "src": "tests/conformance/game_profile_sfx.zan"
+  },
+  "game_profiler": {
+    "arc": true,
+    "out": "tests/conformance/game_profiler.out",
+    "src": "tests/conformance/game_profiler.zan"
+  },
+  "game_render3d": {
+    "arc": true,
+    "out": "tests/conformance/game_render3d.out",
+    "src": "tests/conformance/game_render3d.zan"
+  },
+  "game_replay": {
+    "arc": true,
+    "out": "tests/conformance/game_replay.out",
+    "src": "tests/conformance/game_replay.zan"
+  },
+  "game_server": {
+    "arc": true,
+    "out": "tests/conformance/game_server.out",
+    "src": "tests/conformance/game_server.zan"
+  },
+  "game_settings_model": {
+    "arc": true,
+    "out": "tests/conformance/game_settings_model.out",
+    "src": "tests/conformance/game_settings_model.zan"
+  },
+  "game_settings_overlay": {
+    "arc": true,
+    "out": "tests/conformance/game_settings_overlay.out",
+    "src": "tests/conformance/game_settings_overlay.zan"
+  },
+  "game_settings_save": {
+    "arc": true,
+    "out": "tests/conformance/game_settings_save.out",
+    "src": "tests/conformance/game_settings_save.zan"
+  },
+  "game_sfx_bank": {
+    "arc": true,
+    "out": "tests/conformance/game_sfx_bank.out",
+    "src": "tests/conformance/game_sfx_bank.zan"
+  },
+  "game_tilemap": {
+    "arc": true,
+    "out": "tests/conformance/game_tilemap.out",
+    "src": "tests/conformance/game_tilemap.zan"
+  },
+  "game_tween": {
+    "arc": true,
+    "out": "tests/conformance/game_tween.out",
+    "src": "tests/conformance/game_tween.zan"
+  },
+  "large_world_3d": {
+    "arc": true,
+    "out": "tests/conformance/large_world_3d.out",
+    "src": "tests/conformance/large_world_3d.zan"
+  },
+  "netcode_rollback": {
+    "arc": true,
+    "out": "tests/conformance/netcode_rollback.out",
+    "src": "tests/conformance/netcode_rollback.zan"
+  },
+  "particles_system": {
+    "arc": true,
+    "out": "tests/conformance/particles_system.out",
+    "src": "tests/conformance/particles_system.zan"
+  },
+  "pathfinding_flowfield": {
+    "arc": true,
+    "out": "tests/conformance/pathfinding_flowfield.out",
+    "src": "tests/conformance/pathfinding_flowfield.zan"
+  },
+  "pathfinding_grid": {
+    "arc": true,
+    "out": "tests/conformance/pathfinding_grid.out",
+    "src": "tests/conformance/pathfinding_grid.zan"
+  },
+  "physics2d_world": {
+    "arc": true,
+    "out": "tests/conformance/physics2d_world.out",
+    "src": "tests/conformance/physics2d_world.zan"
+  },
+  "physics3d_world": {
+    "arc": true,
+    "out": "tests/conformance/physics3d_world.out",
+    "src": "tests/conformance/physics3d_world.zan"
+  },
+  "procgen_wfc": {
+    "arc": true,
+    "out": "tests/conformance/procgen_wfc.out",
+    "src": "tests/conformance/procgen_wfc.zan"
+  },
+  "tilemap_colliders": {
+    "arc": true,
+    "out": "tests/conformance/tilemap_colliders.out",
+    "src": "tests/conformance/tilemap_colliders.zan"
+  }
+}
