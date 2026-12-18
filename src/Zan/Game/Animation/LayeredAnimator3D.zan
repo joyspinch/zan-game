@@ -57,7 +57,7 @@ public class LayeredAnimator3D {
             for (int i = 0; i < n; i = i + 1) {
                 Bone b = this.skeleton.At(i);
                 bones[i] = b;
-                grownPoses[i] = i < copyCount ? this.workPoses[i] : b.BindPose;
+                grownPoses[i] = i < copyCount ? this.workPoses[i] : (b != null ? b.BindPose : Transform3D.Identity);
             }
             this.cachedBones = bones;
             this.workPoses = grownPoses;

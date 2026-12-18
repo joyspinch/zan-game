@@ -37,7 +37,8 @@ public sealed class PoseRetargeter3D {
         for (int i = 0; i < map.Length; i++) {
             if (map[i] < 0) { continue; }
             Quaternion world = Quaternion.Multiply(source.WorldPose(map[i]).Rotation, correction[i]);
-            int parent = target.At(i).Parent;
+            Bone tb = target.At(i); if (tb == null) { continue; }
+            int parent = tb.Parent;
             Quaternion frame = parent < 0 ? target.RootTransform.Rotation : target.WorldPose(parent).Rotation;
             Transform3D local = target.LocalPose(i);
             Quaternion desired = Quaternion.Normalize(Quaternion.Multiply(Quaternion.Inverse(frame), world));

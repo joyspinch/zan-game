@@ -131,6 +131,7 @@ public class AnimationClip {
         AnimationTrack[] map = this.EnsureSkeletonMap(skeleton);
         for (int i = 0; i < count; i = i + 1) {
             Bone b = skeleton.At(i);
+            if (b == null) { continue; }
             AnimationTrack t = map[i];
             Transform3D pose;
             if (t == null) {
@@ -155,6 +156,7 @@ public class AnimationClip {
         AnimationTrack[] map = this.EnsureSkeletonMap(skeleton);
         for (int i = 0; i < count; i = i + 1) {
             Bone b = skeleton.At(i);
+            if (b == null) { continue; }
             AnimationTrack t = map[i];
             Transform3D pose = (t == null) ? b.BindPose : t.Sample(time, b.BindPose);
             poses.Set(i, pose);

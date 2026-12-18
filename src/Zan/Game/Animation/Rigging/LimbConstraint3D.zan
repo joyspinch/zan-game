@@ -14,8 +14,10 @@ public sealed class LimbConstraint3D {
 
     public LimbConstraint3D(Skeleton rig, int rootBone, int jointBone, int endBone,
                             float minDegrees, float maxDegrees) {
-        if (rig == null || rig.At(rootBone) == null || rig.At(jointBone) == null || rig.At(endBone) == null
-            || rig.At(jointBone).Parent != rootBone || rig.At(endBone).Parent != jointBone) {
+        Bone jb = rig != null ? rig.At(jointBone) : null;
+        Bone eb = rig != null ? rig.At(endBone) : null;
+        if (rig == null || rig.At(rootBone) == null || jb == null || eb == null
+            || jb.Parent != rootBone || eb.Parent != jointBone) {
             throw new AnimationException("Expected a direct three-joint chain");
         }
         if (!(minDegrees >= 0.0f && minDegrees <= maxDegrees && maxDegrees < 180.0f)) {

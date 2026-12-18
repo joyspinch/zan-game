@@ -22,6 +22,7 @@ public class PackedAssets {
         // 内建转换，把 byte[] 内容拷成独立的 string 缓冲（mini2.zan
         // 路径对比：ToStr 与 Hex.Decode(keyHex) 同字节同结果，
         // count=2/err=0 完全一致；Runtime/irgen_expr.c:232）。
+        if (master == null) { throw new IOException("pack: key derivation failed"); }
         return PackedAssets.OpenKeyed(packPath, master.ToStr(0, 32));
     }
 
@@ -45,6 +46,7 @@ public class PackedAssets {
         byte[] shareB = Hex.Decode(shareBHex);
         byte[] master = ResourcePack.MixKey(shareA, shareB, 32);
         // ToStr 拷出 masterKey（byte[]→string 隐式传参只在调用实参位置安全）。
+        if (master == null) { throw new IOException("pack: key derivation failed"); }
         return PackedAssets.OpenKeyedVerified(packPath, master.ToStr(0, 32), nHex, eHex);
     }
 

@@ -97,7 +97,7 @@ public sealed class HumanoidRig3D {
     public PoseRetargeter3D RetargetFrom(HumanoidRig3D source) {
         if (source==null || source==this) { throw new ArgumentException("Expected another humanoid"); }
         int[] map=new int[Bones.Count()];
-        for (int i=0; i<map.Length; i++) { map[i]=source.Bones.IndexOf(Bones.At(i).Name); }
+        for (int i=0; i<map.Length; i++) { Bone b = Bones.At(i); map[i] = b != null ? source.Bones.IndexOf(b.Name) : -1; }
         return new PoseRetargeter3D(source.Bones,Bones,map);
     }
 }
