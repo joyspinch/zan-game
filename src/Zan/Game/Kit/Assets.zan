@@ -48,11 +48,11 @@ public class Assets {
     }
 
     // 公共字体图集兼容两种布局：exe 同级 assets/common（发布布局）或
-    // packages/Zan.Game/src/Zan/Game/Kit/assets（仓库源码布局）。优先发布布局。
+    // .zan-packages/Zan.Game/src/Zan/Game/Kit/assets（独立包布局）。优先发布布局。
     public static string FindCommon(string name) {
         string p = Assets.Find("assets/common/" + name);
         if (File.Exists(p)) { return p; }
-        p = Assets.Find("packages/Zan.Game/src/Zan/Game/Kit/assets/" + name);
+        p = Assets.Find(".zan-packages/Zan.Game/src/Zan/Game/Kit/assets/" + name);
         if (File.Exists(p)) { return p; }
         return "assets/common/" + name;
     }

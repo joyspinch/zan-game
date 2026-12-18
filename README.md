@@ -52,9 +52,9 @@ Zan.Game.Arcade2D  -+ (2D碰撞/实体池/补间/几何流形)
 
 ## 各子模块文档入口
 
-- 🎮 **基础核心**：[`src/Game/Foundation/README.md`](src/Game/Foundation/README.md) - 定步循环、随机数种子与场景栈。
-- ♟️ **棋盘与战棋**：[`Zan.Game.Board`](../Zan.Game.Board/src/Game/Board/README.md) - 方格/六边形网格、命令验证、快照恢复。
-- 🃏 **卡牌与构筑**：[`Zan.Game.Cards`](../Zan.Game.Cards/src/Game/Cards/README.md) - 牌堆流转、洗牌、结算堆栈与战斗规则。
-- 👾 **2D 街机与碰撞**：[`src/Game/Arcade2D/README.md`](src/Game/Arcade2D/README.md) - 实体对象池、AABB碰撞、弹道与射线检测。
-- ⚔️ **动作角色扮演**：[`Zan.Game.Arpg`](../Zan.Game.Arpg/src/Game/Arpg/README.md) - 地图、技能冷却、Buff系统与实体调度。
-- 📖 **全模块总览**：[`src/Game/README.md`](src/Game/README.md) - 完整架构设计白皮书。
+- 🎮 **基础核心**：[`src/Game/Foundation/README.md`](src/Zan/Game/Foundation/README.md) - 定步循环、随机数种子与场景栈。
+- ♟️ **棋盘与战棋**：``Zan.Game.Board`` (`github:joyspinch/zan-game-board`: `src/Game/Board/README.md`) - 方格/六边形网格、命令验证、快照恢复。
+- 🃏 **卡牌与构筑**：``Zan.Game.Cards`` (`github:joyspinch/zan-game-cards`: `src/Game/Cards/README.md`) - 牌堆流转、洗牌、结算堆栈与战斗规则。
+- 👾 **2D 街机与碰撞**：[`src/Game/Arcade2D/README.md`](src/Zan/Game/Arcade2D/README.md) - 实体对象池、AABB碰撞、弹道与射线检测。
+- ⚔️ **动作角色扮演**：``Zan.Game.Arpg`` (`github:joyspinch/zan-game-arpg`: `src/Game/Arpg/README.md`) - 地图、技能冷却、Buff系统与实体调度。
+- 📖 **全模块总览**：[`src/Game/README.md`](src/Zan/Game/README.md) - 完整架构设计白皮书。

@@ -5,7 +5,7 @@ namespace Zan.Game.Profiler;
 // 严格数值解析 + 定点格式化。
 //
 // **为什么不用 Convert.ToDouble**：Zan 的 `Convert.ToDouble("abc")` 静默返回 0
-// （仓库已记过这个坑，见 `packages/Zan.Game/src/Zan/Game/Data/README.md`）。账单
+// （仓库已记过这个坑，见 `Zan.Game/src/Zan/Game/Data/README.md`）。账单
 // 解析不能用它——一个拼错的毫秒数会变成"0 毫秒"，把热点排序整个带偏，而账单
 // 恰恰是"机器写、给人看"的诊断数据，**错的值比没有值更坏**。
 //

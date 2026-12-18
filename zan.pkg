@@ -4,14 +4,15 @@ version = "1.0.0"
 description = "Comprehensive 2D/3D real-time game engine, physics, audio, ECS, scene graph, server, and gameplay kits for Zan"
 author = "Zan Team"
 license = "MIT"
+capabilities = ["Clipboard", "File", "Native", "Process", "Registry"]
 
 [dependencies]
-Zan.Desktop = "^1.0.0"
-Zan.Diagnostics = "^1.0.0"
-Zan.Drawing = "^1.0.0"
-Zan.Formats = "^1.0.0"
-Zan.IO = "^1.0.0"
-Zan.Json = "^1.0.0"
-Zan.Render3D = "^1.0.0"
-Zan.Resources = "^1.0.0"
-Zan.Security = "^1.0.0"
+Zan.Desktop = { version = "^1.0.0", source = "github:joyspinch/zan-desktop#main" }
+Zan.Diagnostics = { version = "^1.0.0", source = "github:joyspinch/zan-diagnostics#main" }
+Zan.Drawing = { version = "^1.0.0", source = "github:joyspinch/zan-drawing#main" }
+Zan.Formats = { version = "^1.0.0", source = "github:joyspinch/zan-formats#main" }
+Zan.IO = { version = "^1.0.0", source = "github:joyspinch/zan-io#main" }
+Zan.Json = { version = "^1.0.0", source = "github:joyspinch/zan-json#main" }
+Zan.Render3D = { version = "^1.0.0", source = "github:joyspinch/zan-render3d#main" }
+Zan.Resources = { version = "^1.0.0", source = "github:joyspinch/zan-resources#main" }
+Zan.Security = { version = "^1.0.0", source = "github:joyspinch/zan-security#main" }
