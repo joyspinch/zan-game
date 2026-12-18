@@ -367,7 +367,7 @@ public class MobileControlPad {
                         b.CustomVisible = id == "pause" ? true : vis;
                     }
                 }
-            } catch (Exception e) { }
+            } catch (Exception e) { /* best-effort: ignore non-fatal fallback/cleanup failure */ }
         }
     }
 }
