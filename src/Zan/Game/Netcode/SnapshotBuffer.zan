@@ -82,7 +82,7 @@ public class SnapshotBuffer {
         byte[] dst = this.slots[slot];
         int n = this.stateSize < data.Length ? this.stateSize : data.Length;
         if (n > 0) {
-            NativeMemory.Copy((nint)dst, (nint)data, n);
+            Buffer.BlockCopy(data, 0, dst, 0, n);
         }
         this.lengths[slot] = n;
         this.checksums[slot] = 0;
@@ -120,7 +120,7 @@ public class SnapshotBuffer {
         int n = this.lengths[slot];
         if (n > dest.Length) { n = dest.Length; }
         if (n > 0) {
-            NativeMemory.Copy((nint)dest, (nint)src, n);
+            Buffer.BlockCopy(src, 0, dest, 0, n);
         }
         return true;
     }
