@@ -178,11 +178,16 @@ public class AssetManifest {
     //                   "depends": ["..."], "size": 123 } ] }
     // 字段缺失按默认值处理（kind 缺省 Unknown，depends 缺省空）。
     public static AssetManifest FromJson(string json) {
-        if (json == null || json == "") {
-            throw new ArgumentException("manifest json is empty");
+        if (json == null || json == "" || json.Length > 16777216) {
+            throw new ArgumentException("manifest json is empty or exceeds size limit");
         }
-        JsonValue root = JsonValue.Parse(json);
-        if (!root.IsObject()) {
+        JsonValue root = null;
+        try {
+            root = JsonValue.Parse(json);
+        } catch (Exception _ex) {
+            throw new ArgumentException("manifest json is malformed");
+        }
+        if (root == null || !root.IsObject()) {
             throw new ArgumentException("manifest json root must be an object");
         }
         if (!root.Has("assets")) {
