@@ -34,13 +34,20 @@ public class FileAssetProvider : IAssetProvider {
         return File.Exists(this.Resolve(path));
     }
 
+    public const long MaxAssetBytes = 268435456L; // 256 MiB
+
     public bool TryRead(string path, out byte[] data) {
         data = null;
         if (path == null || path == "") { return false; }
         string full = this.Resolve(path);
         try {
+            if (File.zan_embed_has(full) == 0) {
+                if (!File.Exists(full)) { return false; }
+                long sz = File.GetSize64(full);
+                if (sz < 0L || sz > FileAssetProvider.MaxAssetBytes) { return false; }
+            }
             data = File.ReadAllBytes(full);
-            return true;
+            return data != null;
         } catch (FileNotFoundException) {
             // 缺文件（目录不存在也走这条：ReadAllBytes 统一抛它）。
             return false;

@@ -12,9 +12,23 @@ namespace Zan.Game.Audio;
 // 支持：PCM 8/16/24/32 位整数 + 32 位浮点；WAVE_FORMAT_EXTENSIBLE
 // 按其有效位/容器位解析。多声道按交错存放。
 public class Wav {
+    // 单文件最大读取上限（256 MiB），防御不受控大文件一次性加载导致 OOM。
+    public const long MaxFileBytes = 268435456L;
+
     // 读一个 WAV 文件。
     public static AudioBuffer ReadFile(string path) {
-        byte[] data = System.IO.File.ReadAllBytes(path);
+        if (path == null || path == "") { return null; }
+        byte[] data = null;
+        try {
+            if (System.IO.File.zan_embed_has(path) == 0) {
+                if (!System.IO.File.Exists(path)) { return null; }
+                long sz = System.IO.File.GetSize64(path);
+                if (sz < 44L || sz > Wav.MaxFileBytes) { return null; }
+            }
+            data = System.IO.File.ReadAllBytes(path);
+        } catch (Exception) {
+            return null;
+        }
         return ReadBytes(data);
     }
 
