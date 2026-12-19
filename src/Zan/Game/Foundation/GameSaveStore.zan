@@ -115,6 +115,8 @@ public class GameSaveStore {
 
     private JsonValue ReadFile(string path) {
         if (!File.Exists(path)) { return null; }
+        long size = File.GetSize64(path);
+        if (size <= 0L || size > 33554432L) { return null; }
         string text = "";
         try {
             text = File.ReadAllText(path);

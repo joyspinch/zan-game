@@ -219,6 +219,8 @@ public class GameSettings {
     // （配置坏了不该让游戏起不来）。
     public bool Load() {
         if (this.path == "" || !File.Exists(this.path)) { return false; }
+        long size = File.GetSize64(this.path);
+        if (size <= 0L || size > 4194304L) { return false; }
         string text = "";
         try {
             text = File.ReadAllText(this.path);
