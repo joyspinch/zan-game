@@ -74,7 +74,7 @@ public class ObjLoader {
             if (c0 == 'v') {
                 if (p + 1 < e && (objText[p + 1] == ' ' || objText[p + 1] == '\t')) {
                     int cur = p + 2;
-                    float x; float y; float z;
+                    float x = 0.0f; float y = 0.0f; float z = 0.0f;
                     if (ReadNextFloat(objText, ref cur, e, out x)
                         && ReadNextFloat(objText, ref cur, e, out y)
                         && ReadNextFloat(objText, ref cur, e, out z)) {
@@ -82,14 +82,14 @@ public class ObjLoader {
                     }
                 } else if (p + 2 < e && objText[p + 1] == 't' && (objText[p + 2] == ' ' || objText[p + 2] == '\t')) {
                     int cur = p + 3;
-                    float u; float v;
+                    float u = 0.0f; float v = 0.0f;
                     if (ReadNextFloat(objText, ref cur, e, out u)
                         && ReadNextFloat(objText, ref cur, e, out v)) {
                         uvs.Add(u); uvs.Add(v);
                     }
                 } else if (p + 2 < e && objText[p + 1] == 'n' && (objText[p + 2] == ' ' || objText[p + 2] == '\t')) {
                     int cur = p + 3;
-                    float nx; float ny; float nz;
+                    float nx = 0.0f; float ny = 0.0f; float nz = 0.0f;
                     if (ReadNextFloat(objText, ref cur, e, out nx)
                         && ReadNextFloat(objText, ref cur, e, out ny)
                         && ReadNextFloat(objText, ref cur, e, out nz)) {

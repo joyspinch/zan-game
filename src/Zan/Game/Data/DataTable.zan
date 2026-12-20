@@ -35,7 +35,7 @@ public class DataTable {
 
     // 按 id 找行：找不到返回 null。
     public DataRow Find(string id) {
-        DataRow row;
+        DataRow row = null;
         if (id == null || !this.index.TryGetValue(id, out row)) { return null; }
         return row;
     }
