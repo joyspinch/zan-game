@@ -22,7 +22,7 @@ public class Wav {
         try {
             if (System.IO.File.zan_embed_has(path) == 0) {
                 if (!System.IO.File.Exists(path)) { return null; }
-                long sz = System.IO.File.GetSize64(path);
+                long sz = System.IO.File.GetSize(path);
                 if (sz < 44L || sz > Wav.MaxFileBytes) { return null; }
             }
             data = System.IO.File.ReadAllBytes(path);
