@@ -53,10 +53,21 @@ public class AnimClip {
         return c;
     }
 
+    public const long MaxFileBytes = 16777216L; // 16 MiB
+
     // 从磁盘上的 `.anim` 文件加载片段（失败返回 null）。
     public static AnimClip Load(string path) {
-        if (!File.Exists(path)) { return null; }
-        return AnimClip.ParseJson(File.ReadAllText(path));
+        if (path == null || path.Length == 0) { return null; }
+        try {
+            if (File.zan_embed_has(path) == 0) {
+                if (!File.Exists(path)) { return null; }
+                long sz = File.GetSize64(path);
+                if (sz < 0L || sz > AnimClip.MaxFileBytes) { return null; }
+            }
+            return AnimClip.ParseJson(File.ReadAllText(path));
+        } catch (Exception) {
+            return null;
+        }
     }
 
     // 帧表图片条目/路径（`.anim` 的 image 字段，默认空串）。

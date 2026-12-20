@@ -193,13 +193,34 @@ public class ReplayLog {
         return log;
     }
 
+    public const long MaxFileBytes = 67108864L; // 64 MiB
+
     public static ReplayLog Load(string path) {
-        if (!File.Exists(path)) {
-            ReplayLog missing = new ReplayLog();
-            missing.error = "replay file not found: " + path;
-            return missing;
+        if (path == null || path.Length == 0) {
+            ReplayLog empty = new ReplayLog();
+            empty.error = "replay file path is empty";
+            return empty;
         }
-        return ReplayLog.Parse(File.ReadAllText(path));
+        try {
+            if (File.zan_embed_has(path) == 0) {
+                if (!File.Exists(path)) {
+                    ReplayLog missing = new ReplayLog();
+                    missing.error = "replay file not found: " + path;
+                    return missing;
+                }
+                long sz = File.GetSize64(path);
+                if (sz < 0L || sz > ReplayLog.MaxFileBytes) {
+                    ReplayLog tooBig = new ReplayLog();
+                    tooBig.error = "replay file exceeds maximum allowed size (64 MiB)";
+                    return tooBig;
+                }
+            }
+            return ReplayLog.Parse(File.ReadAllText(path));
+        } catch (Exception ex) {
+            ReplayLog err = new ReplayLog();
+            err.error = ex.Message != null && ex.Message.Length > 0 ? ex.Message : "failed to read replay file";
+            return err;
+        }
     }
 
     public void Save(string path) { File.WriteAllText(path, this.ToText()); }

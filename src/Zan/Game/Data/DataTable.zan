@@ -63,9 +63,18 @@ public class DataTable {
         return result;
     }
 
+    public const long MaxFileBytes = 67108864L; // 64 MiB
+
     // 从文件读表（UTF-8 CSV，首行是表头）。
     public static DataTable Load(string path) {
-        if (!File.Exists(path)) { throw new Exception("Table file missing: " + path); }
+        if (path == null || path.Length == 0) { throw new Exception("Table file path is empty"); }
+        if (File.zan_embed_has(path) == 0) {
+            if (!File.Exists(path)) { throw new Exception("Table file missing: " + path); }
+            long sz = File.GetSize64(path);
+            if (sz < 0L || sz > DataTable.MaxFileBytes) {
+                throw new Exception("Table file exceeds maximum allowed size (64 MiB): " + path);
+            }
+        }
         return DataTable.Parse(File.ReadAllText(path), path);
     }
 
