@@ -8,6 +8,7 @@ namespace Zan.Game.Common;
 // 键值型 JSON 存档基座（带 zan-profile-1 格式校验与 .tmp -> 校验 -> .bak 原子替换；非线程安全）。
 public class ProfileStore {
     public static string Format() { return "zan-profile-1"; }
+    public const long MaxProfileBytes = 16777216L; // 16 MiB
 
     private string path;
     private JsonValue values;
@@ -100,6 +101,12 @@ public class ProfileStore {
 
         string back = "";
         try {
+            long tmpSize = File.GetSize64(tmp);
+            if (tmpSize < 0L || tmpSize > ProfileStore.MaxProfileBytes) {
+                this.DropTmp(tmp);
+                this.lastError = "存档超出大小限制，已保留原档。";
+                return false;
+            }
             back = File.ReadAllText(tmp);
         } catch (Exception ex) {
             this.DropTmp(tmp);
@@ -149,6 +156,11 @@ public class ProfileStore {
 
         string text = "";
         try {
+            long sz = File.GetSize64(this.path);
+            if (sz < 0L || sz > ProfileStore.MaxProfileBytes) {
+                this.lastError = "存档超出大小限制：已保留原文件，未做覆盖。";
+                return false;
+            }
             text = File.ReadAllText(this.path);
         } catch (Exception ex) {
             this.lastError = "存档读取失败：文件被占用或无权限。";
@@ -180,6 +192,11 @@ public class ProfileStore {
         }
         string text = "";
         try {
+            long sz = File.GetSize64(bak);
+            if (sz < 0L || sz > ProfileStore.MaxProfileBytes) {
+                this.lastError = "备份存档超出大小限制。";
+                return false;
+            }
             text = File.ReadAllText(bak);
         } catch (Exception ex) {
             this.lastError = "备份存档读取失败。";
