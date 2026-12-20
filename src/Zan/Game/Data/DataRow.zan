@@ -38,7 +38,7 @@ public class DataRow {
     // 取列文本：缺列返回空串（宽松）。表结构校验保证该有的列都在，
     // 缺列按"没填"处理而不是炸掉整局游戏。
     public string Text(string key) {
-        string val;
+        string val = "";
         if (key == null || !this.fields.TryGetValue(key, out val)) { return ""; }
         return val;
     }
@@ -46,7 +46,7 @@ public class DataRow {
     // 取列文本：缺列抛异常（严格）。关键列（id、倍率、掉落权重）
     // 建议用这个——写错列名要立刻暴露，不能悄悄变成 0。
     public string RequireText(string key) {
-        string val;
+        string val = "";
         if (key == null || !this.fields.TryGetValue(key, out val)) {
             throw new Exception(this.location + ": missing column " + key);
         }
