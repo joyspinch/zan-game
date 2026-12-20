@@ -23,6 +23,7 @@ class Program {
         TouchButton fire = pad.Button("fire");
         TouchButton ads = pad.Button("ads");
         TouchButton nade = pad.Button("nade");
+        if (stick == null || fire == null || ads == null || nade == null) { throw new Exception("missing dual-thumb controls"); }
 
         // 帧1：左拇指(id=1)落左区，右拇指(id=2)按开火键，第3指(id=3)按开镜(Toggle)
         router.BeginFrame();
@@ -91,6 +92,7 @@ class Program {
         TouchRouter simRouter = new TouchRouter();
         MobileControlPad platPad = MobileControlPad.CreateActionPlatformer(1280.0f, 720.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         TouchButton actA = platPad.Button("action_a");
+        if (actA == null) { throw new Exception("missing action_a"); }
         simRouter.BeginFrame();
         simRouter.FeedSimulatedMouse(true, true, false, actA.CenterX(), actA.CenterY(), 300);
         platPad.Step(simRouter, input);
@@ -139,6 +141,7 @@ class Program {
         pad2.ImportLayout(exported);
         TouchButton fire2 = pad2.Button("fire");
         TouchButton fireL2 = pad2.Button("fire_left");
+        if (fire2 == null || fireL2 == null) { throw new Exception("missing imported buttons"); }
         TouchRouter touch = new TouchRouter();
         touch.ProcessTouchDown(18, fire2.CenterX(), fire2.CenterY(), 200);
         fire2.Update(touch);
