@@ -1,0 +1,8 @@
+using System;
+
+namespace Zan.Game.Netcode;
+
+public delegate void CaptureFn(byte[] buf);
+public delegate int CaptureSizeFn();
+public delegate void RestoreFn(byte[] buf);
+public delegate void StepFn(int frameIndex, int[] inputs);

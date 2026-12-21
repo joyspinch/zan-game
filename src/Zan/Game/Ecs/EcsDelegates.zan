@@ -1,7 +1,8 @@
-using System;
 using System.Collections.Generic;
+using System;
 
 namespace Zan.Game.Ecs;
 
-// 遍历回调：实体 id + 两个组件的值。
+public delegate void EcsEach1<T1>(T1 first);
+public delegate void EcsEach2<T1, T2>(T1 first, T2 second);
 public delegate void EcsEach3<T1, T2, T3>(T1 first, T2 second, T3 third);
