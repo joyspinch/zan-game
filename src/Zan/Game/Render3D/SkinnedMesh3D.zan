@@ -14,6 +14,10 @@ public class SkinnedMesh3D {
     public int VertexCount() { return this.vertexCount; }
     public int IndexCount() { return this.Buffer.Count; }
 
+    public void EnsureCapacity(int totalVertices, int totalIndices) {
+        this.Buffer.EnsureCapacity(totalVertices * 16, totalIndices);
+    }
+
     public int Vertex(
         float px, float py, float pz,
         float nx, float ny, float nz,

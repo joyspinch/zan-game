@@ -1,11 +1,25 @@
 using System;
 using System.Collections.Generic;
+using System.Interop;
 using Zan.Game.Arcade2D;
 
 namespace Zan.Game.Tilemap;
 
 // 2D 瓦片图层数据结构。管理固定尺寸 (cols x rows) 的网格单元 ID。
 public class TileLayer {
+    private const int MaxFastMergeCols = 16384;
+    private static int mergeScratchLock;
+    private static int mergeScratchGen;
+    private static int[] mActiveGen;
+    private static int[] mActiveSlot;
+    private static double[] mActiveW;
+    private static double[] mActiveTargetY;
+    private static int[] mBoxCols;
+    private static double[] mOutX;
+    private static double[] mOutY;
+    private static double[] mOutW;
+    private static double[] mOutH;
+
     public string name;
     public int cols;
     public int rows;
@@ -33,8 +47,7 @@ public class TileLayer {
             throw new ArgumentOutOfRangeException("TileLayer: grid size overflow");
         }
         int total = (int)totalL;
-        this.tiles = new List<int>();
-        this.tiles.Reserve(total);
+        this.tiles = new List<int>(total);
         int i = 0;
         while (i < total) {
             this.tiles.Add(0);
@@ -97,22 +110,25 @@ public class TileLayer {
         if (outColliders == null) { return 0; }
         outColliders.Clear();
         double ts = (double)this.tileSize;
+        int tsInt = this.tileSize;
+        List<int> grid = this.tiles;
+        int nCols = this.cols;
+        int nRows = this.rows;
 
         int r = 0;
-        while (r < this.rows) {
-            int rBase = r * this.cols;
+        while (r < nRows) {
+            int rBase = r * nCols;
             double ry = (double)r * ts;
             int c = 0;
-            while (c < this.cols) {
-                if (this.tiles[rBase + c] == solidTileId) {
+            while (c < nCols) {
+                if (grid[rBase + c] == solidTileId) {
                     int startCol = c;
-                    while (c < this.cols && this.tiles[rBase + c] == solidTileId) {
+                    c = c + 1;
+                    while (c < nCols && grid[rBase + c] == solidTileId) {
                         c = c + 1;
                     }
                     int spanCols = c - startCol;
-                    double rx = (double)(startCol * this.tileSize);
-                    double rw = (double)(spanCols * this.tileSize);
-                    outColliders.Add(new Rect2(rx, ry, rw, ts));
+                    outColliders.Add(new Rect2((double)(startCol * tsInt), ry, (double)(spanCols * tsInt), ts));
                 } else {
                     c = c + 1;
                 }
@@ -123,9 +139,6 @@ public class TileLayer {
         return outColliders.Count;
     }
 
-    // 从实心碰撞瓦片自动提取并合并优化碰撞矩形。
-    // 采用水平行连续合并（Row Merging），将相邻连续的实心瓦片合并为一个长矩形，
-    // 大幅降低物理检测计算开销与内部卡缝问题。
     public List<Rect2> ExtractColliders(int solidTileId) {
         List<Rect2> colliders = new List<Rect2>();
         this.ExtractCollidersInto(solidTileId, colliders);
@@ -148,27 +161,29 @@ public class TileLayer {
             }
         }
         double ts = (double)this.tileSize;
+        int tsInt = this.tileSize;
+        List<int> grid = this.tiles;
+        int nCols = this.cols;
+        int nRows = this.rows;
         int r = 0;
-        while (r < this.rows) {
-            int rBase = r * this.cols;
+        while (r < nRows) {
+            int rBase = r * nCols;
             double ry = (double)r * ts;
             int c = 0;
-            while (c < this.cols) {
-                int tid = this.tiles[rBase + c];
+            while (c < nCols) {
+                int tid = grid[rBase + c];
                 bool hit = idSet != null ? idSet.Contains(tid) : TileLayer.ContainsId(solidTileIds, tid);
                 if (hit) {
                     int startCol = c;
                     c = c + 1;
-                    while (c < this.cols) {
-                        int cur = this.tiles[rBase + c];
+                    while (c < nCols) {
+                        int cur = grid[rBase + c];
                         bool curHit = idSet != null ? idSet.Contains(cur) : TileLayer.ContainsId(solidTileIds, cur);
                         if (!curHit) { break; }
                         c = c + 1;
                     }
                     int spanCols = c - startCol;
-                    double rx = (double)(startCol * this.tileSize);
-                    double rw = (double)(spanCols * this.tileSize);
-                    outColliders.Add(new Rect2(rx, ry, rw, ts));
+                    outColliders.Add(new Rect2((double)(startCol * tsInt), ry, (double)(spanCols * tsInt), ts));
                 } else {
                     c = c + 1;
                 }
@@ -179,8 +194,6 @@ public class TileLayer {
         return outColliders.Count;
     }
 
-    // 从给定的多个实心瓦片 ID 集合提取并合并碰撞矩形（水平行合并）。
-    // 支持同时匹配多种实心障碍物瓦片（例如墙壁、石块、管道等）。
     public List<Rect2> ExtractCollidersMatching(List<int> solidTileIds) {
         List<Rect2> colliders = new List<Rect2>();
         this.ExtractCollidersMatchingInto(solidTileIds, colliders);
@@ -196,17 +209,22 @@ public class TileLayer {
         }
 
         double ts = (double)this.tileSize;
+        int tsInt = this.tileSize;
+        List<int> grid = this.tiles;
+        int nCols = this.cols;
+        int nRows = this.rows;
         int r = 0;
-        while (r < this.rows) {
-            int rBase = r * this.cols;
+        while (r < nRows) {
+            int rBase = r * nCols;
             double ry = (double)r * ts;
             int c = 0;
-            while (c < this.cols) {
-                int tid = this.tiles[rBase + c];
+            while (c < nCols) {
+                int tid = grid[rBase + c];
                 if (tid >= minTileId && tid <= maxTileId) {
                     int startCol = c;
-                    while (c < this.cols) {
-                        int cur = this.tiles[rBase + c];
+                    c = c + 1;
+                    while (c < nCols) {
+                        int cur = grid[rBase + c];
                         if (cur >= minTileId && cur <= maxTileId) {
                             c = c + 1;
                         } else {
@@ -214,9 +232,7 @@ public class TileLayer {
                         }
                     }
                     int spanCols = c - startCol;
-                    double rx = (double)(startCol * this.tileSize);
-                    double rw = (double)(spanCols * this.tileSize);
-                    outColliders.Add(new Rect2(rx, ry, rw, ts));
+                    outColliders.Add(new Rect2((double)(startCol * tsInt), ry, (double)(spanCols * tsInt), ts));
                 } else {
                     c = c + 1;
                 }
@@ -227,20 +243,83 @@ public class TileLayer {
         return outColliders.Count;
     }
 
-    // 从瓦片 ID 区间 [minTileId, maxTileId] 提取并合并碰撞矩形（水平行合并）。
-    // 适合图集中连续一片区域作为地形/建筑碰撞体的场景。
     public List<Rect2> ExtractCollidersRange(int minTileId, int maxTileId) {
         List<Rect2> colliders = new List<Rect2>();
         this.ExtractCollidersRangeInto(minTileId, maxTileId, colliders);
         return colliders;
     }
 
-    // 二维贪心矩形合并碰撞提取（2D Greedy Box Merging）。
-    // 先进行水平跨列合并，再将上下相邻且水平起始列和跨度完全一致的横条垂直向上/下合并为一个大矩形。
-    // 能将大型平台、实心高墙或地面（如 20x10 网格）直接压缩为极少数整块 Rect2，彻底杜绝跳跃/冲刺时的缝隙穿透与卡顿。
-    public List<Rect2> ExtractCollidersOptimized2D(int solidTileId) {
+    // 单遍融合水平跨列 + 垂直跨行二维贪心合并（零中间 Rect2 分配，输出顺序与两阶段完全一致）。
+    public int ExtractCollidersOptimized2DInto(int solidTileId, List<Rect2> outColliders) {
+        if (outColliders == null) { return 0; }
+        outColliders.Clear();
+        if (this.cols <= MaxFastMergeCols
+            && Atomic.CompareExchangeBool(ref TileLayer.mergeScratchLock, 0, 1, MemoryOrder.Acquire, MemoryOrder.Relaxed)) {
+            try {
+                int gen = TileLayer.NextScratchGen(this.cols, 64);
+                int[] actGen = TileLayer.mActiveGen;
+                int[] actSlot = TileLayer.mActiveSlot;
+                int[] actSpan = TileLayer.mBoxCols;
+                double[] actTargetY = TileLayer.mActiveTargetY;
+
+                double ts = (double)this.tileSize;
+                int tsInt = this.tileSize;
+                List<int> grid = this.tiles;
+                int nCols = this.cols;
+                int nRows = this.rows;
+                int outCount = 0;
+
+                for (int r = 0; r < nRows; r = r + 1) {
+                    int rBase = r * nCols;
+                    double ry = (double)r * ts;
+                    int c = 0;
+                    while (c < nCols) {
+                        if (grid[rBase + c] == solidTileId) {
+                            int startCol = c;
+                            c = c + 1;
+                            while (c < nCols && grid[rBase + c] == solidTileId) {
+                                c = c + 1;
+                            }
+                            int spanCols = c - startCol;
+                            if (actGen[startCol] == gen && actSpan[startCol] == spanCols && actTargetY[startCol] == ry) {
+                                int slot = actSlot[startCol];
+                                double nh = TileLayer.mOutH[slot] + ts;
+                                TileLayer.mOutH[slot] = nh;
+                                actTargetY[startCol] = TileLayer.mOutY[slot] + nh;
+                            } else {
+                                TileLayer.EnsureOutCap(outCount + 1);
+                                TileLayer.mOutX[outCount] = (double)(startCol * tsInt);
+                                TileLayer.mOutY[outCount] = ry;
+                                TileLayer.mOutW[outCount] = (double)(spanCols * tsInt);
+                                TileLayer.mOutH[outCount] = ts;
+                                actGen[startCol] = gen;
+                                actSlot[startCol] = outCount;
+                                actSpan[startCol] = spanCols;
+                                actTargetY[startCol] = ry + ts;
+                                outCount = outCount + 1;
+                            }
+                        } else {
+                            c = c + 1;
+                        }
+                    }
+                }
+                outColliders.Reserve(outCount);
+                for (int i = 0; i < outCount; i = i + 1) {
+                    outColliders.Add(new Rect2(TileLayer.mOutX[i], TileLayer.mOutY[i], TileLayer.mOutW[i], TileLayer.mOutH[i]));
+                }
+                return outCount;
+            } finally {
+                Atomic.Store(ref TileLayer.mergeScratchLock, 0, MemoryOrder.Release);
+            }
+        }
         List<Rect2> rowBoxes = this.ExtractColliders(solidTileId);
-        return TileLayer.MergeBoxesVertically(rowBoxes, this.tileSize);
+        return TileLayer.MergeBoxesVerticallyInto(rowBoxes, this.tileSize, outColliders);
+    }
+
+    public List<Rect2> ExtractCollidersOptimized2D(int solidTileId) {
+        List<Rect2> result = new List<Rect2>();
+        this.ExtractCollidersOptimized2DInto(solidTileId, result);
+        return result;
     }
 
     // 多瓦片 ID 匹配的二维贪心矩形合并碰撞提取。
@@ -249,10 +328,81 @@ public class TileLayer {
         return TileLayer.MergeBoxesVertically(rowBoxes, this.tileSize);
     }
 
-    // 区间匹配的二维贪心矩形合并碰撞提取。
-    public List<Rect2> ExtractCollidersRangeOptimized2D(int minTileId, int maxTileId) {
+    // 区间匹配的二维贪心矩形合并碰撞提取（单遍零中间 Rect2 分配）。
+    public int ExtractCollidersRangeOptimized2DInto(int minTileId, int maxTileId, List<Rect2> outColliders) {
+        if (outColliders == null) { return 0; }
+        outColliders.Clear();
+        if (minTileId > maxTileId) { return 0; }
+        if (this.cols <= MaxFastMergeCols
+            && Atomic.CompareExchangeBool(ref TileLayer.mergeScratchLock, 0, 1, MemoryOrder.Acquire, MemoryOrder.Relaxed)) {
+            try {
+                int gen = TileLayer.NextScratchGen(this.cols, 64);
+                int[] actGen = TileLayer.mActiveGen;
+                int[] actSlot = TileLayer.mActiveSlot;
+                int[] actSpan = TileLayer.mBoxCols;
+                double[] actTargetY = TileLayer.mActiveTargetY;
+
+                double ts = (double)this.tileSize;
+                int tsInt = this.tileSize;
+                List<int> grid = this.tiles;
+                int nCols = this.cols;
+                int nRows = this.rows;
+                int outCount = 0;
+
+                for (int r = 0; r < nRows; r = r + 1) {
+                    int rBase = r * nCols;
+                    double ry = (double)r * ts;
+                    int c = 0;
+                    while (c < nCols) {
+                        int tid = grid[rBase + c];
+                        if (tid >= minTileId && tid <= maxTileId) {
+                            int startCol = c;
+                            c = c + 1;
+                            while (c < nCols) {
+                                int cur = grid[rBase + c];
+                                if (cur >= minTileId && cur <= maxTileId) { c = c + 1; }
+                                else { break; }
+                            }
+                            int spanCols = c - startCol;
+                            if (actGen[startCol] == gen && actSpan[startCol] == spanCols && actTargetY[startCol] == ry) {
+                                int slot = actSlot[startCol];
+                                double nh = TileLayer.mOutH[slot] + ts;
+                                TileLayer.mOutH[slot] = nh;
+                                actTargetY[startCol] = TileLayer.mOutY[slot] + nh;
+                            } else {
+                                TileLayer.EnsureOutCap(outCount + 1);
+                                TileLayer.mOutX[outCount] = (double)(startCol * tsInt);
+                                TileLayer.mOutY[outCount] = ry;
+                                TileLayer.mOutW[outCount] = (double)(spanCols * tsInt);
+                                TileLayer.mOutH[outCount] = ts;
+                                actGen[startCol] = gen;
+                                actSlot[startCol] = outCount;
+                                actSpan[startCol] = spanCols;
+                                actTargetY[startCol] = ry + ts;
+                                outCount = outCount + 1;
+                            }
+                        } else {
+                            c = c + 1;
+                        }
+                    }
+                }
+                outColliders.Reserve(outCount);
+                for (int i = 0; i < outCount; i = i + 1) {
+                    outColliders.Add(new Rect2(TileLayer.mOutX[i], TileLayer.mOutY[i], TileLayer.mOutW[i], TileLayer.mOutH[i]));
+                }
+                return outCount;
+            } finally {
+                Atomic.Store(ref TileLayer.mergeScratchLock, 0, MemoryOrder.Release);
+            }
+        }
         List<Rect2> rowBoxes = this.ExtractCollidersRange(minTileId, maxTileId);
-        return TileLayer.MergeBoxesVertically(rowBoxes, this.tileSize);
+        return TileLayer.MergeBoxesVerticallyInto(rowBoxes, this.tileSize, outColliders);
+    }
+
+    public List<Rect2> ExtractCollidersRangeOptimized2D(int minTileId, int maxTileId) {
+        List<Rect2> result = new List<Rect2>();
+        this.ExtractCollidersRangeOptimized2DInto(minTileId, maxTileId, result);
+        return result;
     }
 
     public static bool ContainsId(List<int> list, int target) {
@@ -267,6 +417,50 @@ public class TileLayer {
         return false;
     }
 
+    private static int NextScratchGen(int colCap, int outCap) {
+        if (TileLayer.mActiveGen == null || TileLayer.mActiveGen.Length < colCap) {
+            int n = colCap < 512 ? 512 : colCap;
+            TileLayer.mActiveGen = new int[n];
+            TileLayer.mActiveSlot = new int[n];
+            TileLayer.mActiveW = new double[n];
+            TileLayer.mActiveTargetY = new double[n];
+        }
+        if (TileLayer.mBoxCols == null || TileLayer.mBoxCols.Length < colCap) {
+            int n = colCap < 512 ? 512 : colCap;
+            TileLayer.mBoxCols = new int[n];
+        }
+        TileLayer.EnsureOutCap(outCap);
+        int gen = TileLayer.mergeScratchGen + 1;
+        if (gen >= 2147483640) {
+            NativeMemory.Fill((nint)TileLayer.mActiveGen, 0, (nint)(TileLayer.mActiveGen.Length * 4));
+            gen = 1;
+        }
+        TileLayer.mergeScratchGen = gen;
+        return gen;
+    }
+
+    private static void EnsureOutCap(int needed) {
+        if (TileLayer.mOutX == null || TileLayer.mOutX.Length < needed) {
+            int cap = TileLayer.mOutX == null ? 256 : TileLayer.mOutX.Length * 2;
+            if (cap < needed) { cap = needed; }
+            double[] nx = new double[cap];
+            double[] ny = new double[cap];
+            double[] nw = new double[cap];
+            double[] nh = new double[cap];
+            if (TileLayer.mOutX != null && TileLayer.mOutX.Length > 0) {
+                int copyBytes = TileLayer.mOutX.Length * 8;
+                NativeMemory.Copy((nint)nx, (nint)TileLayer.mOutX, (nint)copyBytes);
+                NativeMemory.Copy((nint)ny, (nint)TileLayer.mOutY, (nint)copyBytes);
+                NativeMemory.Copy((nint)nw, (nint)TileLayer.mOutW, (nint)copyBytes);
+                NativeMemory.Copy((nint)nh, (nint)TileLayer.mOutH, (nint)copyBytes);
+            }
+            TileLayer.mOutX = nx;
+            TileLayer.mOutY = ny;
+            TileLayer.mOutW = nw;
+            TileLayer.mOutH = nh;
+        }
+    }
+
     public static int MergeBoxesVerticallyInto(List<Rect2> boxes, int tileSize, List<Rect2> outResult) {
         if (outResult == null) { return 0; }
         outResult.Clear();
@@ -275,44 +469,131 @@ public class TileLayer {
         if (count == 0) {
             return 0;
         }
+        if (count == 1) {
+            Rect2 b0 = boxes[0];
+            outResult.Add(new Rect2(b0.x, b0.y, b0.width, b0.height));
+            return 1;
+        }
+
+        // O(N) 活跃列链快路径：网格对齐行序水平跨度（ExtractColliders* 标准输出）零 bool[] 分配单遍线性合并。
+        if (tileSize > 0
+            && Atomic.CompareExchangeBool(ref TileLayer.mergeScratchLock, 0, 1, MemoryOrder.Acquire, MemoryOrder.Relaxed)) {
+            bool fastOk = true;
+            try {
+                if (TileLayer.mBoxCols == null || TileLayer.mBoxCols.Length < count) {
+                    TileLayer.mBoxCols = new int[count < 512 ? 512 : count];
+                }
+                int[] boxCols = TileLayer.mBoxCols;
+                double ts = (double)tileSize;
+                double invTs = 1.0 / ts;
+                int maxCol = 0;
+                double prevY = 0.0;
+                double prevX = 0.0;
+                for (int i = 0; i < count; i = i + 1) {
+                    Rect2 b = boxes[i];
+                    double bx = b.x;
+                    double by = b.y;
+                    double bw = b.width;
+                    double bh = b.height;
+                    if (bh != ts || bw <= 0.0 || bx < 0.0) { fastOk = false; break; }
+                    int col = (int)(bx * invTs + 0.5);
+                    if (col < 0 || col >= MaxFastMergeCols || (double)(col * tileSize) != bx) {
+                        fastOk = false;
+                        break;
+                    }
+                    if (i > 0) {
+                        if (by == prevY) {
+                            if (bx <= prevX) { fastOk = false; break; }
+                        } else if (by < prevY + ts) {
+                            fastOk = false;
+                            break;
+                        }
+                    }
+                    boxCols[i] = col;
+                    if (col > maxCol) { maxCol = col; }
+                    prevY = by;
+                    prevX = bx;
+                }
+                if (fastOk) {
+                    int gen = TileLayer.NextScratchGen(maxCol + 1, count);
+                    int[] actGen = TileLayer.mActiveGen;
+                    int[] actSlot = TileLayer.mActiveSlot;
+                    double[] actW = TileLayer.mActiveW;
+                    double[] actTargetY = TileLayer.mActiveTargetY;
+                    double[] ox = TileLayer.mOutX;
+                    double[] oy = TileLayer.mOutY;
+                    double[] ow = TileLayer.mOutW;
+                    double[] oh = TileLayer.mOutH;
+                    int outCount = 0;
+                    for (int i = 0; i < count; i = i + 1) {
+                        Rect2 b = boxes[i];
+                        int col = boxCols[i];
+                        double bx = b.x;
+                        double by = b.y;
+                        double bw = b.width;
+                        double bh = b.height;
+                        if (actGen[col] == gen && actTargetY[col] == by && actW[col] == bw) {
+                            int slot = actSlot[col];
+                            double nh = oh[slot] + bh;
+                            oh[slot] = nh;
+                            actTargetY[col] = oy[slot] + nh;
+                        } else {
+                            ox[outCount] = bx;
+                            oy[outCount] = by;
+                            ow[outCount] = bw;
+                            oh[outCount] = bh;
+                            actGen[col] = gen;
+                            actSlot[col] = outCount;
+                            actW[col] = bw;
+                            actTargetY[col] = by + bh;
+                            outCount = outCount + 1;
+                        }
+                    }
+                    outResult.Reserve(outCount);
+                    for (int s = 0; s < outCount; s = s + 1) {
+                        outResult.Add(new Rect2(ox[s], oy[s], ow[s], oh[s]));
+                    }
+                    return outCount;
+                }
+            } finally {
+                Atomic.Store(ref TileLayer.mergeScratchLock, 0, MemoryOrder.Release);
+            }
+        }
 
         bool[] merged = new bool[count];
-        double ts = (double)tileSize;
-
-        int i = 0;
-        while (i < count) {
-            if (merged[i]) {
-                i = i + 1;
+        int idx = 0;
+        while (idx < count) {
+            if (merged[idx]) {
+                idx = idx + 1;
                 continue;
             }
 
-            Rect2 baseBox = boxes[i];
-            double bx = baseBox.X();
-            double by = baseBox.Y();
-            double bw = baseBox.Width();
-            double bh = baseBox.Height();
+            Rect2 baseBox = boxes[idx];
+            double bx = baseBox.x;
+            double by = baseBox.y;
+            double bw = baseBox.width;
+            double bh = baseBox.height;
 
-            // boxes 按行（Y 升序）产出：一旦 candidate.Y() 越过 by + bh 即可提前终止
-            int j = i + 1;
+            int j = idx + 1;
             while (j < count) {
                 if (!merged[j]) {
                     Rect2 candidate = boxes[j];
-                    double cy = candidate.Y();
+                    double cy = candidate.y;
                     double targetY = by + bh;
                     if (cy > targetY) {
                         break;
                     }
-                    if (cy == targetY && candidate.X() == bx && candidate.Width() == bw) {
-                        bh = bh + candidate.Height();
+                    if (cy == targetY && candidate.x == bx && candidate.width == bw) {
+                        bh = bh + candidate.height;
                         merged[j] = true;
                     }
                 }
                 j = j + 1;
             }
 
-            merged[i] = true;
+            merged[idx] = true;
             outResult.Add(new Rect2(bx, by, bw, bh));
-            i = i + 1;
+            idx = idx + 1;
         }
 
         return outResult.Count;
@@ -325,7 +606,6 @@ public class TileLayer {
     }
 
     // 解析逗号或换行分隔的 CSV 格式地图数据填充当前图层。
-    // 格式兼容 Tiled CSV 导出与手写 ASCII 数值网格。
     public void LoadCsv(string csv) {
         if (csv == null) { return; }
         int len = csv.Length;

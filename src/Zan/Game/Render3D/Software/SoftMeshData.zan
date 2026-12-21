@@ -1,4 +1,5 @@
 using System;
+using System.Interop;
 using Zan.Game.Render3D;
 
 namespace Zan.Game.Render3D.Software;
@@ -13,20 +14,40 @@ internal sealed class SoftMeshData {
     public int IndexCount;
 
     public static SoftMeshData From(Mesh3D mesh) {
-        float[] v = mesh.VertexArray();
-        ushort[] idx = mesh.IndexArray();
-        if (v == null || idx == null || v.Length == 0 || idx.Length == 0) { return null; }
+        if (mesh == null) { return null; }
+        MeshBuffer buf = mesh.Buffer;
+        if (buf == null || buf.Vertices == null || buf.Indices == null || buf.Floats <= 0 || buf.Count <= 0) {
+            return null;
+        }
+        int vLen = buf.Floats;
+        int iLen = buf.Count;
         SoftMeshData d = new SoftMeshData();
         d.Stride = mesh.StrideFloats();
         d.Colored = mesh.Colored();
-        d.VertexCount = v.Length / d.Stride;
-        d.IndexCount = idx.Length;
-        d.Verts = NativeMemory.Alloc((nint)(v.Length * 4));
-        d.Indices = NativeMemory.Alloc((nint)(idx.Length * 4));
-        Span<float> vs = new Span<float>(d.Verts, v.Length);
-        for (int i = 0; i < v.Length; i = i + 1) { vs[i] = v[i]; }
-        Span<int> ix = new Span<int>(d.Indices, idx.Length);
-        for (int i = 0; i < idx.Length; i = i + 1) { ix[i] = (int)idx[i]; }
+        d.VertexCount = vLen / d.Stride;
+        d.IndexCount = iLen;
+        d.Verts = NativeMemory.Alloc((nint)(vLen * 4));
+        d.Indices = NativeMemory.Alloc((nint)(iLen * 4));
+        if (d.Verts == (nint)0 || d.Indices == (nint)0) {
+            d.Dispose();
+            return null;
+        }
+        NativeMemory.Copy(d.Verts, (nint)buf.Vertices, (nint)(vLen * 4));
+        nint srcIdx = (nint)buf.Indices;
+        nint dstIdx = d.Indices;
+        int i = 0;
+        while (i + 3 < iLen) {
+            ulong packed = NativeMemory.Read<ulong>(srcIdx + (nint)(i * 2));
+            ulong loPair = (packed & 0xFFFFUL) | (((packed >> 16) & 0xFFFFUL) << 32);
+            ulong hiPair = ((packed >> 32) & 0xFFFFUL) | ((packed >> 48) << 32);
+            NativeMemory.Write<ulong>(dstIdx + (nint)(i * 4), loPair);
+            NativeMemory.Write<ulong>(dstIdx + (nint)((i + 2) * 4), hiPair);
+            i = i + 4;
+        }
+        while (i < iLen) {
+            NativeMemory.Write<int>(dstIdx + (nint)(i * 4), (int)NativeMemory.Read<ushort>(srcIdx + (nint)(i * 2)));
+            i = i + 1;
+        }
         return d;
     }
 

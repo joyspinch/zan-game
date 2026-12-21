@@ -9,6 +9,23 @@ internal sealed class MeshBuffer {
     public int Floats;
     public int Count;
 
+    public void EnsureCapacity(int totalFloats, int totalIndices) {
+        if (totalFloats > 0 && (this.Vertices == null || this.Vertices.Length < totalFloats)) {
+            float[] data = new float[totalFloats];
+            if (this.Floats > 0 && this.Vertices != null) {
+                NativeMemory.Copy((nint)data, (nint)this.Vertices, this.Floats * 4);
+            }
+            this.Vertices = data;
+        }
+        if (totalIndices > 0 && (this.Indices == null || this.Indices.Length < totalIndices)) {
+            ushort[] data = new ushort[totalIndices];
+            if (this.Count > 0 && this.Indices != null) {
+                NativeMemory.Copy((nint)data, (nint)this.Indices, this.Count * 2);
+            }
+            this.Indices = data;
+        }
+    }
+
     public int Reserve(int n) {
         int start = this.Floats;
         int end = start + n;
@@ -77,6 +94,13 @@ public class Mesh3D {
 
     // 每顶点 float 数（8 = 无顶点色，12 = 顶点色）。
     public int StrideFloats() { return this.colored ? 12 : 8; }
+
+    // 一次性预留顶点与索引缓冲容量，避免批量导入多次翻倍重分配。
+    public void EnsureCapacity(int totalVertices, int totalIndices, bool useColor = false) {
+        if (this.vertexCount == 0 && useColor) { this.colored = true; }
+        int stride = (this.colored || useColor) ? 12 : 8;
+        this.Buffer.EnsureCapacity(totalVertices * stride, totalIndices);
+    }
 
     // 追加一个顶点，返回其索引。
     public int Vertex(float px, float py, float pz,
@@ -212,6 +236,7 @@ public class Mesh3D {
     // 以 XZ 平面圆盘（n 边形，法线 +y）填充，UV 极坐标展开。
     public void AddGroundDisc(int n, float radius) {
         if (n < 3) { return; }
+        this.EnsureCapacity(this.vertexCount + n + 2, this.Buffer.Count + n * 3, false);
         int center = this.Vertex(0, 0, 0, 0, 1, 0, 0.5f, 0.5f);
         int first = this.Vertex(radius, 0, 0, 0, 1, 0, 1, 0.5f);
         int prev = first;
