@@ -16,113 +16,148 @@ namespace Zan.Game.Animation;
 // **顶点坐标是绑定姿势下的坐标**（模型空间），蒙皮后才变成当前姿势下的
 // 位置——这是蒙皮矩阵的定义（绑定姿势的逆 × 当前姿势）。
 //
+// **紧凑数据布局**：绑定顶点坐标、4 槽骨骼下标与权重采用扁平连续数组存储，
+// 骨骼变换调色板按实例复用连续浮点缓冲，并在骨骼下标合法时走纯寄存器展开快路径。
+//
 // **并发**：非线程安全。
 public class SkinMesh {
-    // 每个顶点的影响槽数。
     public static int InfluenceSlots() { return 4; }
 
-    private List<Vector3> vertices;
-    // 每顶点 4 个骨骼下标（权重为 0 的槽填 0）。
-    private List<int> boneIndices;
-    // 每顶点 4 个权重。
-    private List<float> boneWeights;
+    private float[] posXYZ;
+    private int[] boneIndices;
+    private float[] boneWeights;
+    private int vertexCount;
+    private int vertexCapacity;
+    private int minBoneIdx;
+    private int maxBoneIdx;
+    private float[] bonePalette;
 
     public SkinMesh() {
-        this.vertices = new List<Vector3>();
-        this.boneIndices = new List<int>();
-        this.boneWeights = new List<float>();
+        this.vertexCapacity = 64;
+        this.posXYZ = new float[64 * 3];
+        this.boneIndices = new int[64 * 4];
+        this.boneWeights = new float[64 * 4];
+        this.vertexCount = 0;
+        this.minBoneIdx = 0;
+        this.maxBoneIdx = 0;
+        this.bonePalette = new float[32 * 10];
     }
 
-    // 顶点数。
-    public int VertexCount() { return this.vertices.Count; }
+    public void Reserve(int minVertices) {
+        if (minVertices <= this.vertexCapacity) { return; }
+        int newCap = this.vertexCapacity < 16 ? 16 : this.vertexCapacity;
+        while (newCap < minVertices) { newCap = newCap * 2; }
+        float[] newPos = new float[newCap * 3];
+        int[] newIdx = new int[newCap * 4];
+        float[] newWgt = new float[newCap * 4];
+        NativeMemory.Copy((nint)newPos, (nint)this.posXYZ, (long)this.vertexCount * 12L);
+        NativeMemory.Copy((nint)newIdx, (nint)this.boneIndices, (long)this.vertexCount * 16L);
+        NativeMemory.Copy((nint)newWgt, (nint)this.boneWeights, (long)this.vertexCount * 16L);
+        this.posXYZ = newPos;
+        this.boneIndices = newIdx;
+        this.boneWeights = newWgt;
+        this.vertexCapacity = newCap;
+    }
 
-    // 取顶点（绑定姿势下的位置）。
+    public int VertexCount() { return this.vertexCount; }
+
     public Vector3 Vertex(int index) {
-        if (index < 0 || index >= this.vertices.Count) {
+        if (index < 0 || index >= this.vertexCount) {
             throw new AnimationException("vertex index out of range: " + index.ToString());
         }
-        return this.vertices[index];
+        int p = index * 3;
+        return new Vector3(this.posXYZ[p], this.posXYZ[p + 1], this.posXYZ[p + 2]);
     }
 
-    // 加一个只受一根骨骼影响的顶点。
     public void AddVertex(Vector3 position, int boneIndex, float weight) {
         this.AddVertexInfluenced(position, boneIndex, weight, 0, 0.0f);
     }
 
-    // 加一个受两根骨骼影响的顶点。
     public void AddVertexInfluenced(Vector3 position, int bone0, float weight0, int bone1, float weight1) {
-        this.vertices.Add(position);
-        this.boneIndices.Add(bone0);
-        this.boneIndices.Add(bone1);
-        this.boneIndices.Add(0);
-        this.boneIndices.Add(0);
-        this.boneWeights.Add(weight0);
-        this.boneWeights.Add(weight1);
-        this.boneWeights.Add(0.0f);
-        this.boneWeights.Add(0.0f);
+        int idx = this.vertexCount;
+        if (idx >= this.vertexCapacity) { this.Reserve(idx + 1); }
+        int p = idx * 3;
+        this.posXYZ[p] = position.X;
+        this.posXYZ[p + 1] = position.Y;
+        this.posXYZ[p + 2] = position.Z;
+        int s = idx * 4;
+        this.boneIndices[s] = bone0;
+        this.boneIndices[s + 1] = bone1;
+        this.boneIndices[s + 2] = 0;
+        this.boneIndices[s + 3] = 0;
+        this.boneWeights[s] = weight0;
+        this.boneWeights[s + 1] = weight1;
+        this.boneWeights[s + 2] = 0.0f;
+        this.boneWeights[s + 3] = 0.0f;
+        if (weight0 > 0.0f) {
+            if (bone0 < this.minBoneIdx) { this.minBoneIdx = bone0; }
+            if (bone0 > this.maxBoneIdx) { this.maxBoneIdx = bone0; }
+        }
+        if (weight1 > 0.0f) {
+            if (bone1 < this.minBoneIdx) { this.minBoneIdx = bone1; }
+            if (bone1 > this.maxBoneIdx) { this.maxBoneIdx = bone1; }
+        }
+        this.vertexCount = idx + 1;
     }
 
-    // 设置某个顶点的某个影响槽（槽号 0..3）。
     public void SetInfluence(int vertexIndex, int slot, int boneIndex, float weight) {
-        if (vertexIndex < 0 || vertexIndex >= this.vertices.Count) {
+        if (vertexIndex < 0 || vertexIndex >= this.vertexCount) {
             throw new AnimationException("vertex index out of range: " + vertexIndex.ToString());
         }
-        if (slot < 0 || slot >= SkinMesh.InfluenceSlots()) {
+        if (slot < 0 || slot >= 4) {
             throw new AnimationException("influence slot out of range: " + slot.ToString());
         }
-        int baseIndex = vertexIndex * SkinMesh.InfluenceSlots();
-        this.boneIndices[baseIndex + slot] = boneIndex;
-        this.boneWeights[baseIndex + slot] = weight;
+        int idx = vertexIndex * 4 + slot;
+        this.boneIndices[idx] = boneIndex;
+        this.boneWeights[idx] = weight;
+        if (weight > 0.0f) {
+            if (boneIndex < this.minBoneIdx) { this.minBoneIdx = boneIndex; }
+            if (boneIndex > this.maxBoneIdx) { this.maxBoneIdx = boneIndex; }
+        }
     }
 
-    // 某顶点某影响槽的骨骼下标。
     public int BoneIndex(int vertexIndex, int slot) {
-        int baseIndex = vertexIndex * SkinMesh.InfluenceSlots() + slot;
-        if (baseIndex < 0 || baseIndex >= this.boneIndices.Count) {
+        if (vertexIndex < 0 || vertexIndex >= this.vertexCount || slot < 0 || slot >= 4) {
             throw new AnimationException("influence slot out of range");
         }
-        return this.boneIndices[baseIndex];
+        return this.boneIndices[vertexIndex * 4 + slot];
     }
 
-    // 某顶点某影响槽的权重。
     public float Weight(int vertexIndex, int slot) {
-        int baseIndex = vertexIndex * SkinMesh.InfluenceSlots() + slot;
-        if (baseIndex < 0 || baseIndex >= this.boneWeights.Count) {
+        if (vertexIndex < 0 || vertexIndex >= this.vertexCount || slot < 0 || slot >= 4) {
             throw new AnimationException("influence slot out of range");
         }
-        return this.boneWeights[baseIndex];
+        return this.boneWeights[vertexIndex * 4 + slot];
     }
 
-    // 把所有顶点的权重就地归一（权重和为 0 的顶点保持原样）。
     public void NormalizeWeights() {
-        for (int v = 0; v < this.vertices.Count; v = v + 1) {
-            float total = 0.0f;
-            for (int s = 0; s < SkinMesh.InfluenceSlots(); s = s + 1) {
-                total = total + this.Weight(v, s);
-            }
+        float[] wgt = this.boneWeights;
+        int n = this.vertexCount;
+        for (int v = 0; v < n; v = v + 1) {
+            int s = v * 4;
+            float total = wgt[s] + wgt[s + 1] + wgt[s + 2] + wgt[s + 3];
             if (total <= 0.0f) { continue; }
-            for (int s = 0; s < SkinMesh.InfluenceSlots(); s = s + 1) {
-                this.boneWeights[v * SkinMesh.InfluenceSlots() + s] = this.Weight(v, s) / total;
-            }
+            wgt[s] = wgt[s] / total;
+            wgt[s + 1] = wgt[s + 1] / total;
+            wgt[s + 2] = wgt[s + 2] / total;
+            wgt[s + 3] = wgt[s + 3] / total;
         }
     }
 
-    // 蒙皮单个顶点（当前姿势下的位置）。
     public Vector3 SkinVertex(Skeleton skeleton, int vertexIndex) {
-        if (skeleton == null) {
-            throw new AnimationException("skeleton must not be null");
-        }
-        if (vertexIndex < 0 || vertexIndex >= this.vertices.Count) {
+        if (skeleton == null) { throw new AnimationException("skeleton must not be null"); }
+        if (vertexIndex < 0 || vertexIndex >= this.vertexCount) {
             throw new AnimationException("vertex index out of range: " + vertexIndex.ToString());
         }
-        Vector3 v = this.vertices[vertexIndex];
+        int p = vertexIndex * 3;
+        Vector3 v = new Vector3(this.posXYZ[p], this.posXYZ[p + 1], this.posXYZ[p + 2]);
         Vector3 sum = Vector3.Zero;
         float total = 0.0f;
-        for (int s = 0; s < SkinMesh.InfluenceSlots(); s = s + 1) {
-            float w = this.Weight(vertexIndex, s);
+        int baseSlot = vertexIndex * 4;
+        for (int s = 0; s < 4; s = s + 1) {
+            float w = this.boneWeights[baseSlot + s];
             if (w <= 0.0f) { continue; }
-            int bone = this.BoneIndex(vertexIndex, s);
-            Transform3D m = skeleton.SkinMatrix(bone);
+            Transform3D m = skeleton.SkinMatrix(this.boneIndices[baseSlot + s]);
             sum = Vector3.Add(sum, Vector3.Multiply(m.TransformPoint(v), w));
             total = total + w;
         }
@@ -130,49 +165,177 @@ public class SkinMesh {
         return Vector3.Multiply(sum, 1.0f / total);
     }
 
-    // 蒙皮整个网格（返回当前姿势下的顶点位置）。
-    // 预计算骨骼蒙皮矩阵调色板，避免每顶点每影响槽重复计算 SkinMatrix。
-    public List<Vector3> Skin(Skeleton skeleton) {
-        int vCount = this.vertices.Count;
-        List<Vector3> result = new List<Vector3>();
-        if (vCount == 0) { return result; }
-        if (skeleton == null) {
-            throw new AnimationException("skeleton must not be null");
+    private float[] PreparePalette(Skeleton skeleton, int boneCount) {
+        int need = boneCount * 10;
+        if (this.bonePalette == null || this.bonePalette.Length < need) {
+            int cap = this.bonePalette != null ? this.bonePalette.Length : 320;
+            while (cap < need) { cap = cap * 2; }
+            this.bonePalette = new float[cap];
         }
-        int boneCount = skeleton.Count();
-        Transform3D[] palette = new Transform3D[boneCount];
+        float[] pal = this.bonePalette;
+        nint palPtr = (nint)pal;
         for (int b = 0; b < boneCount; b = b + 1) {
-            palette[b] = skeleton.SkinMatrix(b);
+            Transform3D m = skeleton.SkinMatrix(b);
+            long o = (long)(b * 10);
+            NativeMemory.At<float>(palPtr, o) = m.Scale.X;
+            NativeMemory.At<float>(palPtr, o + 1L) = m.Scale.Y;
+            NativeMemory.At<float>(palPtr, o + 2L) = m.Scale.Z;
+            NativeMemory.At<float>(palPtr, o + 3L) = m.Rotation.X;
+            NativeMemory.At<float>(palPtr, o + 4L) = m.Rotation.Y;
+            NativeMemory.At<float>(palPtr, o + 5L) = m.Rotation.Z;
+            NativeMemory.At<float>(palPtr, o + 6L) = m.Rotation.W;
+            NativeMemory.At<float>(palPtr, o + 7L) = m.Position.X;
+            NativeMemory.At<float>(palPtr, o + 8L) = m.Position.Y;
+            NativeMemory.At<float>(palPtr, o + 9L) = m.Position.Z;
         }
-        result.Reserve(vCount);
-        List<Vector3> verts = this.vertices;
-        List<int> bIdx = this.boneIndices;
-        List<float> bWgt = this.boneWeights;
+        return pal;
+    }
+
+    [AlwaysInline]
+    private static Vector3 EvalBone(nint palPtr, int bone, float vx, float vy, float vz) {
+        long o = (long)(bone * 10);
+        float px = vx * NativeMemory.At<float>(palPtr, o);
+        float py = vy * NativeMemory.At<float>(palPtr, o + 1L);
+        float pz = vz * NativeMemory.At<float>(palPtr, o + 2L);
+        float ux = NativeMemory.At<float>(palPtr, o + 3L);
+        float uy = NativeMemory.At<float>(palPtr, o + 4L);
+        float uz = NativeMemory.At<float>(palPtr, o + 5L);
+        float qw = NativeMemory.At<float>(palPtr, o + 6L);
+        float tx = 2.0f * (uy * pz - uz * py);
+        float ty = 2.0f * (uz * px - ux * pz);
+        float tz = 2.0f * (ux * py - uy * px);
+        return new Vector3(
+            px + (uy * tz - uz * ty) + tx * qw + NativeMemory.At<float>(palPtr, o + 7L),
+            py + (uz * tx - ux * tz) + ty * qw + NativeMemory.At<float>(palPtr, o + 8L),
+            pz + (ux * ty - uy * tx) + tz * qw + NativeMemory.At<float>(palPtr, o + 9L));
+    }
+
+    // 零分配蒙皮到复用列表（供游戏帧循环 [FrameHot] 复用同一输出缓冲）。
+    public void SkinInto(Skeleton skeleton, List<Vector3> dst) {
+        if (dst == null) { throw new AnimationException("destination list must not be null"); }
+        dst.Clear();
+        int vCount = this.vertexCount;
+        if (vCount == 0) { return; }
+        if (skeleton == null) { throw new AnimationException("skeleton must not be null"); }
+        dst.Reserve(vCount);
+        int boneCount = skeleton.Count();
+        float[] pal = this.PreparePalette(skeleton, boneCount);
+        nint palPtr = (nint)pal;
+        nint posPtr = (nint)this.posXYZ;
+        nint idxPtr = (nint)this.boneIndices;
+        nint wgtPtr = (nint)this.boneWeights;
+        if (this.minBoneIdx >= 0 && this.maxBoneIdx < boneCount) {
+            for (int i = 0; i < vCount; i = i + 1) {
+                long p = (long)(i * 3);
+                float vx = NativeMemory.At<float>(posPtr, p);
+                float vy = NativeMemory.At<float>(posPtr, p + 1L);
+                float vz = NativeMemory.At<float>(posPtr, p + 2L);
+                long bs = (long)(i * 4);
+                float sx = 0.0f; float sy = 0.0f; float sz = 0.0f; float total = 0.0f;
+                float w0 = NativeMemory.At<float>(wgtPtr, bs);
+                if (w0 > 0.0f) {
+                    Vector3 t0 = EvalBone(palPtr, NativeMemory.At<int>(idxPtr, bs), vx, vy, vz);
+                    sx = sx + t0.X * w0; sy = sy + t0.Y * w0; sz = sz + t0.Z * w0; total = total + w0;
+                }
+                float w1 = NativeMemory.At<float>(wgtPtr, bs + 1L);
+                if (w1 > 0.0f) {
+                    Vector3 t1 = EvalBone(palPtr, NativeMemory.At<int>(idxPtr, bs + 1L), vx, vy, vz);
+                    sx = sx + t1.X * w1; sy = sy + t1.Y * w1; sz = sz + t1.Z * w1; total = total + w1;
+                }
+                float w2 = NativeMemory.At<float>(wgtPtr, bs + 2L);
+                if (w2 > 0.0f) {
+                    Vector3 t2 = EvalBone(palPtr, NativeMemory.At<int>(idxPtr, bs + 2L), vx, vy, vz);
+                    sx = sx + t2.X * w2; sy = sy + t2.Y * w2; sz = sz + t2.Z * w2; total = total + w2;
+                }
+                float w3 = NativeMemory.At<float>(wgtPtr, bs + 3L);
+                if (w3 > 0.0f) {
+                    Vector3 t3 = EvalBone(palPtr, NativeMemory.At<int>(idxPtr, bs + 3L), vx, vy, vz);
+                    sx = sx + t3.X * w3; sy = sy + t3.Y * w3; sz = sz + t3.Z * w3; total = total + w3;
+                }
+                if (total <= 0.0f) {
+                    dst.Add(new Vector3(vx, vy, vz));
+                } else {
+                    float inv = 1.0f / total;
+                    dst.Add(new Vector3(sx * inv, sy * inv, sz * inv));
+                }
+            }
+            return;
+        }
         for (int i = 0; i < vCount; i = i + 1) {
-            Vector3 v = verts[i];
-            int baseSlot = i * 4;
-            float sx = 0.0f;
-            float sy = 0.0f;
-            float sz = 0.0f;
-            float total = 0.0f;
-            for (int s = 0; s < 4; s = s + 1) {
-                float w = bWgt[baseSlot + s];
+            long p = (long)(i * 3);
+            float vx = NativeMemory.At<float>(posPtr, p);
+            float vy = NativeMemory.At<float>(posPtr, p + 1L);
+            float vz = NativeMemory.At<float>(posPtr, p + 2L);
+            long bs = (long)(i * 4);
+            float sx = 0.0f; float sy = 0.0f; float sz = 0.0f; float total = 0.0f;
+            for (long s = 0L; s < 4L; s = s + 1L) {
+                float w = NativeMemory.At<float>(wgtPtr, bs + s);
                 if (w <= 0.0f) { continue; }
-                int bone = bIdx[baseSlot + s];
-                Transform3D m = (bone >= 0 && bone < boneCount) ? palette[bone] : skeleton.SkinMatrix(bone);
-                Vector3 tp = m.TransformPoint(v);
-                sx = sx + tp.X * w;
-                sy = sy + tp.Y * w;
-                sz = sz + tp.Z * w;
+                int bone = NativeMemory.At<int>(idxPtr, bs + s);
+                Vector3 tp = (bone >= 0 && bone < boneCount)
+                    ? EvalBone(palPtr, bone, vx, vy, vz)
+                    : skeleton.SkinMatrix(bone).TransformPoint(new Vector3(vx, vy, vz));
+                sx = sx + tp.X * w; sy = sy + tp.Y * w; sz = sz + tp.Z * w;
                 total = total + w;
             }
             if (total <= 0.0f) {
-                result.Add(v);
+                dst.Add(new Vector3(vx, vy, vz));
             } else {
                 float inv = 1.0f / total;
-                result.Add(new Vector3(sx * inv, sy * inv, sz * inv));
+                dst.Add(new Vector3(sx * inv, sy * inv, sz * inv));
             }
         }
+    }
+
+    // 零分配直接蒙皮写入原生浮点顶点缓冲（strideFloats >= 3）。
+    public void SkinIntoPtr(Skeleton skeleton, nint dstFloat3Ptr, int strideFloats) {
+        int vCount = this.vertexCount;
+        if (vCount == 0 || dstFloat3Ptr == (nint)0 || strideFloats < 3) { return; }
+        if (skeleton == null) { throw new AnimationException("skeleton must not be null"); }
+        int boneCount = skeleton.Count();
+        float[] pal = this.PreparePalette(skeleton, boneCount);
+        nint palPtr = (nint)pal;
+        nint posPtr = (nint)this.posXYZ;
+        nint idxPtr = (nint)this.boneIndices;
+        nint wgtPtr = (nint)this.boneWeights;
+        bool validAll = this.minBoneIdx >= 0 && this.maxBoneIdx < boneCount;
+        for (int i = 0; i < vCount; i = i + 1) {
+            long p = (long)(i * 3);
+            float vx = NativeMemory.At<float>(posPtr, p);
+            float vy = NativeMemory.At<float>(posPtr, p + 1L);
+            float vz = NativeMemory.At<float>(posPtr, p + 2L);
+            long bs = (long)(i * 4);
+            float sx = 0.0f; float sy = 0.0f; float sz = 0.0f; float total = 0.0f;
+            for (long s = 0L; s < 4L; s = s + 1L) {
+                float w = NativeMemory.At<float>(wgtPtr, bs + s);
+                if (w <= 0.0f) { continue; }
+                int bone = NativeMemory.At<int>(idxPtr, bs + s);
+                Vector3 tp = (validAll || (bone >= 0 && bone < boneCount))
+                    ? EvalBone(palPtr, bone, vx, vy, vz)
+                    : skeleton.SkinMatrix(bone).TransformPoint(new Vector3(vx, vy, vz));
+                sx = sx + tp.X * w; sy = sy + tp.Y * w; sz = sz + tp.Z * w;
+                total = total + w;
+            }
+            long outOff = (long)i * (long)strideFloats;
+            if (total <= 0.0f) {
+                NativeMemory.At<float>(dstFloat3Ptr, outOff) = vx;
+                NativeMemory.At<float>(dstFloat3Ptr, outOff + 1L) = vy;
+                NativeMemory.At<float>(dstFloat3Ptr, outOff + 2L) = vz;
+            } else {
+                float inv = 1.0f / total;
+                NativeMemory.At<float>(dstFloat3Ptr, outOff) = sx * inv;
+                NativeMemory.At<float>(dstFloat3Ptr, outOff + 1L) = sy * inv;
+                NativeMemory.At<float>(dstFloat3Ptr, outOff + 2L) = sz * inv;
+            }
+        }
+    }
+
+    public List<Vector3> Skin(Skeleton skeleton) {
+        int vCount = this.vertexCount;
+        if (vCount == 0) { return new List<Vector3>(); }
+        if (skeleton == null) { throw new AnimationException("skeleton must not be null"); }
+        List<Vector3> result = new List<Vector3>(vCount);
+        this.SkinInto(skeleton, result);
         return result;
     }
 }
