@@ -84,6 +84,81 @@ public class LodGroup3D {
         return this.CurrentLevel;
     }
 
+    [AlwaysInline]
+    private int RawLevelForDistanceSq(float distanceSq) {
+        if (this.CullDistance > 0.0f && distanceSq > this.CullDistance * this.CullDistance) {
+            return -1;
+        }
+        List<LodLevel3D> lvls = this.levels;
+        int cnt = lvls.Count;
+        for (int i = 0; i < cnt; i = i + 1) {
+            float md = lvls[i].MaxDistance;
+            if (distanceSq <= md * md) {
+                return i;
+            }
+        }
+        return cnt > 0 ? cnt - 1 : -1;
+    }
+
+    // 平方距离无开方版本（消除大规模场景每可见节点一次 Math.Sqrt），迟滞判定与 SelectLevel 完全等价。
+    [AlwaysInline]
+    public int SelectLevelSq(float distanceSq) {
+        List<LodLevel3D> lvls = this.levels;
+        int cnt = lvls.Count;
+        if (cnt == 0) {
+            this.CurrentLevel = -1;
+            return -1;
+        }
+        if (distanceSq < 0.0f) { distanceSq = 0.0f; }
+        int raw = this.RawLevelForDistanceSq(distanceSq);
+        int cur = this.CurrentLevel;
+        if (cur < 0 || cur >= cnt) {
+            this.CurrentLevel = raw;
+            return raw;
+        }
+        if (raw == cur) {
+            return cur;
+        }
+        if (raw == -1) {
+            if (this.CullDistance > 0.0f) {
+                float u = this.CullDistance + this.Hysteresis;
+                if (distanceSq >= u * u) {
+                    this.CurrentLevel = -1;
+                    return -1;
+                }
+            }
+            return cur;
+        }
+        if (raw > cur) {
+            float upper = lvls[cur].MaxDistance + this.Hysteresis;
+            if (distanceSq >= upper * upper) {
+                this.CurrentLevel = raw;
+                return raw;
+            }
+            return cur;
+        }
+        float lower = lvls[raw].MaxDistance - this.Hysteresis;
+        if (lower <= 0.0f) {
+            if (distanceSq <= 0.0f) {
+                this.CurrentLevel = raw;
+                return raw;
+            }
+            return cur;
+        }
+        if (distanceSq <= lower * lower) {
+            this.CurrentLevel = raw;
+            return raw;
+        }
+        return cur;
+    }
+
+    [AlwaysInline]
+    public int SelectMeshKeySq(float distanceSq) {
+        int lvl = this.SelectLevelSq(distanceSq);
+        if (lvl < 0 || lvl >= this.levels.Count) { return 0; }
+        return this.levels[lvl].MeshKey;
+    }
+
     public int SelectMeshKey(float distance) {
         int lvl = this.SelectLevel(distance);
         if (lvl < 0 || lvl >= this.levels.Count) { return 0; }
@@ -96,8 +171,7 @@ public class LodGroup3D {
         float dx = nodeWorldPos.X - cameraPos.X;
         float dy = nodeWorldPos.Y - cameraPos.Y;
         float dz = nodeWorldPos.Z - cameraPos.Z;
-        float dist = (float)Math.Sqrt((double)(dx * dx + dy * dy + dz * dz));
-        int lvl = this.SelectLevel(dist);
+        int lvl = this.SelectLevelSq(dx * dx + dy * dy + dz * dz);
         if (lvl < 0) {
             node.Visible = false;
             return -1;

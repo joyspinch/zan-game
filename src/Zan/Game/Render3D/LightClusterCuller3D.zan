@@ -23,6 +23,12 @@ public class LightClusterCuller3D {
     private float[] invRange;
     private float[] luminance;
     private byte[] kindCode;     // 0=Disabled/Dir, 1=Point, 2=Spot
+    private float[] dirX;
+    private float[] dirY;
+    private float[] dirZ;
+    private float[] cosOuter;
+    private float[] sinOuter;
+    private float[] cosInner;
     private Light primaryDirectional;
 
     private int lightCount;
@@ -43,6 +49,12 @@ public class LightClusterCuller3D {
         this.invRange = new float[cap];
         this.luminance = new float[cap];
         this.kindCode = new byte[cap];
+        this.dirX = new float[cap];
+        this.dirY = new float[cap];
+        this.dirZ = new float[cap];
+        this.cosOuter = new float[cap];
+        this.sinOuter = new float[cap];
+        this.cosInner = new float[cap];
         this.lightCount = 0;
         this.primaryDirectional = null;
         this.soaDirty = true;
@@ -77,6 +89,12 @@ public class LightClusterCuller3D {
         this.invRange = new float[newCap];
         this.luminance = new float[newCap];
         this.kindCode = new byte[newCap];
+        this.dirX = new float[newCap];
+        this.dirY = new float[newCap];
+        this.dirZ = new float[newCap];
+        this.cosOuter = new float[newCap];
+        this.sinOuter = new float[newCap];
+        this.cosInner = new float[newCap];
         this.paddedCapacity = newCap;
         this.soaDirty = true;
     }
@@ -151,7 +169,22 @@ public class LightClusterCuller3D {
             this.rangeSq[i] = r * r;
             this.invRange[i] = 1.0f / r;
             this.luminance[i] = lum;
-            this.kindCode[i] = lt.Kind == LightKind.Point ? (byte)1 : (byte)2;
+            if (lt.Kind == LightKind.Point) {
+                this.kindCode[i] = (byte)1;
+            } else {
+                this.kindCode[i] = (byte)2;
+                Vector3 spotDir = lt.Direction.LengthSquared() > 1e-10f
+                    ? Vector3.Normalize(lt.Direction)
+                    : new Vector3(0.0f, -1.0f, 0.0f);
+                this.dirX[i] = spotDir.X;
+                this.dirY[i] = spotDir.Y;
+                this.dirZ[i] = spotDir.Z;
+                float oa = Math.Max(lt.InnerAngle, lt.OuterAngle);
+                float ia = Math.Min(lt.InnerAngle, oa);
+                this.cosOuter[i] = (float)Math.Cos((double)oa);
+                this.sinOuter[i] = oa >= 3.14159265f ? -1.0f : (float)Math.Sin((double)oa);
+                this.cosInner[i] = (float)Math.Cos((double)ia);
+            }
         }
 
         int padEnd = (n + 3) & ~3;
@@ -238,21 +271,21 @@ public class LightClusterCuller3D {
         outSpotCount = spFound;
         if (outSpotPosRange16 != null && outSpotDirCosInner16 != null && outSpotColorCosOuter16 != null) {
             for (int i = 0; i < spFound; i = i + 1) {
-                Light lt = this.lights[topSpIdx[i]];
+                int spIdx = topSpIdx[i];
+                Light lt = this.lights[spIdx];
                 int o4 = i * 4;
-                outSpotPosRange16[o4 + 0] = lt.Position.X;
-                outSpotPosRange16[o4 + 1] = lt.Position.Y;
-                outSpotPosRange16[o4 + 2] = lt.Position.Z;
+                outSpotPosRange16[o4 + 0] = this.posX[spIdx];
+                outSpotPosRange16[o4 + 1] = this.posY[spIdx];
+                outSpotPosRange16[o4 + 2] = this.posZ[spIdx];
                 outSpotPosRange16[o4 + 3] = lt.Range > 0.0f ? lt.Range : 1000.0f;
 
-                Vector3 d = lt.Direction.LengthSquared() > 1e-10f ? Vector3.Normalize(lt.Direction) : new Vector3(0.0f, -1.0f, 0.0f);
-                float cosIn = (float)Math.Cos((double)lt.InnerAngle);
-                float cosOut = (float)Math.Cos((double)lt.OuterAngle);
+                float cosIn = this.cosInner[spIdx];
+                float cosOut = this.cosOuter[spIdx];
                 if (cosIn < cosOut) { float t = cosIn; cosIn = cosOut; cosOut = t; }
 
-                outSpotDirCosInner16[o4 + 0] = d.X;
-                outSpotDirCosInner16[o4 + 1] = d.Y;
-                outSpotDirCosInner16[o4 + 2] = d.Z;
+                outSpotDirCosInner16[o4 + 0] = this.dirX[spIdx];
+                outSpotDirCosInner16[o4 + 1] = this.dirY[spIdx];
+                outSpotDirCosInner16[o4 + 2] = this.dirZ[spIdx];
                 outSpotDirCosInner16[o4 + 3] = cosIn;
 
                 float e = lt.Intensity;
@@ -294,78 +327,103 @@ public class LightClusterCuller3D {
         Vec<4, float> vMaxY = Vec<4, float>.Splat(maxY);
         Vec<4, float> vMaxZ = Vec<4, float>.Splat(maxZ);
 
+        float[] pxArr = this.posX;
+        float[] pyArr = this.posY;
+        float[] pzArr = this.posZ;
+        float[] rSqArr = this.rangeSq;
+        float[] invRArr = this.invRange;
+        float[] lumArr = this.luminance;
+        byte[] kindArr = this.kindCode;
+        float[] dxArr = this.dirX;
+        float[] dyArr = this.dirY;
+        float[] dzArr = this.dirZ;
+        float[] cOutArr = this.cosOuter;
+        float[] sOutArr = this.sinOuter;
+        float[] cInArr = this.cosInner;
+        float focX = focusPoint.X;
+        float focY = focusPoint.Y;
+        float focZ = focusPoint.Z;
+        float boxRadEps = boxRadius + 1e-4f;
+
         int padEnd = (this.lightCount + 3) & ~3;
         for (int baseIdx = 0; baseIdx < padEnd; baseIdx = baseIdx + 4) {
-            Vec<4, float> lx = Vec<4, float>.Load(this.posX, baseIdx);
-            Vec<4, float> ly = Vec<4, float>.Load(this.posY, baseIdx);
-            Vec<4, float> lz = Vec<4, float>.Load(this.posZ, baseIdx);
-            Vec<4, float> rSq = Vec<4, float>.Load(this.rangeSq, baseIdx);
+            Vec<4, float> lx = Vec<4, float>.Load(pxArr, baseIdx);
+            Vec<4, float> ly = Vec<4, float>.Load(pyArr, baseIdx);
+            Vec<4, float> lz = Vec<4, float>.Load(pzArr, baseIdx);
+            Vec<4, float> rSq = Vec<4, float>.Load(rSqArr, baseIdx);
 
             // 4-Wide SIMD 最近点夹紧：clamped = min(max(lightPos, boxMin), boxMax)
             Vec<4, float> cx = Vec<4, float>.Min(Vec<4, float>.Max(lx, vMinX), vMaxX) - lx;
             Vec<4, float> cy = Vec<4, float>.Min(Vec<4, float>.Max(ly, vMinY), vMaxY) - ly;
             Vec<4, float> cz = Vec<4, float>.Min(Vec<4, float>.Max(lz, vMinZ), vMaxZ) - lz;
             Vec<4, float> dBoxSq = cx * cx + cy * cy + cz * cz;
+            if (dBoxSq[0] > rSq[0] && dBoxSq[1] > rSq[1] && dBoxSq[2] > rSq[2] && dBoxSq[3] > rSq[3]) {
+                continue;
+            }
 
             for (int lane = 0; lane < 4; lane = lane + 1) {
                 float boxDistSq = dBoxSq[lane];
-                float maxRSq = rSq[lane];
-                if (boxDistSq > maxRSq) { continue; }
+                if (boxDistSq > rSq[lane]) { continue; }
 
                 int idx = baseIdx + lane;
-                byte kind = this.kindCode[idx];
+                byte kind = kindArr[idx];
                 if (kind == (byte)0) { continue; }
                 if (kind == (byte)1 && capPt <= 0) { continue; }
                 if (kind == (byte)2 && capSp <= 0) { continue; }
 
-                Light lt = this.lights[idx];
-                float invR = this.invRange[idx];
-                float fdx = focusPoint.X - this.posX[idx];
-                float fdy = focusPoint.Y - this.posY[idx];
-                float fdz = focusPoint.Z - this.posZ[idx];
+                float lpx = pxArr[idx];
+                float lpy = pyArr[idx];
+                float lpz = pzArr[idx];
+                float sdx = 0.0f;
+                float sdy = 0.0f;
+                float sdz = 0.0f;
+                float cOut = 0.0f;
+                if (kind == (byte)2) {
+                    // 聚光灯圆锥-包围球代数余弦和差剔除（免每簇 Normalize/Asin/Cos 超越函数）
+                    sdx = dxArr[idx];
+                    sdy = dyArr[idx];
+                    sdz = dzArr[idx];
+                    cOut = cOutArr[idx];
+                    float toBoxX = boxCx - lpx;
+                    float toBoxY = boxCy - lpy;
+                    float toBoxZ = boxCz - lpz;
+                    float toBoxLen = MathF.Sqrt(toBoxX * toBoxX + toBoxY * toBoxY + toBoxZ * toBoxZ);
+                    if (toBoxLen > boxRadEps) {
+                        float cosToCenter = (toBoxX * sdx + toBoxY * sdy + toBoxZ * sdz) / toBoxLen;
+                        double sinAng = Math.Min(1.0, (double)(boxRadius / toBoxLen));
+                        double cosAng = Math.Sqrt(Math.Max(0.0, 1.0 - sinAng * sinAng));
+                        float sOut = sOutArr[idx];
+                        float maxAcceptCos = (sOut < 0.0f || (double)cOut <= -cosAng)
+                            ? -1.0f
+                            : (float)((double)cOut * cosAng - (double)sOut * sinAng);
+                        if (cosToCenter < maxAcceptCos) {
+                            continue;
+                        }
+                    }
+                }
+
+                float fdx = focX - lpx;
+                float fdy = focY - lpy;
+                float fdz = focZ - lpz;
                 float focusDist = MathF.Sqrt(fdx * fdx + fdy * fdy + fdz * fdz);
                 float boxDist = boxDistSq > 1e-10f ? MathF.Sqrt(boxDistSq) : 0.0f;
 
                 // 综合包围盒最近距离与相机焦点距离计算衰减权重，兼顾脚下贴身火光与大区块边缘光源
                 float effDist = Math.Min(focusDist, boxDist * 0.65f + focusDist * 0.35f);
-                float normDist = Math.Min(0.995f, effDist * invR);
+                float normDist = Math.Min(0.995f, effDist * invRArr[idx]);
                 float falloff = (1.0f - normDist) * (1.0f - normDist);
-                float score = this.luminance[idx] * falloff;
+                float score = lumArr[idx] * falloff;
 
-                if (kind == (byte)2) {
-                    // 聚光灯圆锥-包围球剔除与锥角衰减评估
-                    Vector3 spotDir = lt.Direction.LengthSquared() > 1e-10f
-                        ? Vector3.Normalize(lt.Direction)
-                        : new Vector3(0.0f, -1.0f, 0.0f);
-                    float toBoxX = boxCx - this.posX[idx];
-                    float toBoxY = boxCy - this.posY[idx];
-                    float toBoxZ = boxCz - this.posZ[idx];
-                    float toBoxLen = MathF.Sqrt(toBoxX * toBoxX + toBoxY * toBoxY + toBoxZ * toBoxZ);
-
-                    float outerAngle = Math.Max(lt.InnerAngle, lt.OuterAngle);
-                    if (toBoxLen > boxRadius + 1e-4f) {
-                        float cosToCenter = (toBoxX * spotDir.X + toBoxY * spotDir.Y + toBoxZ * spotDir.Z) / toBoxLen;
-                        float angularRadius = (float)Math.Asin(Math.Min(1.0, (double)(boxRadius / toBoxLen)));
-                        double sumAng = (double)outerAngle + (double)angularRadius;
-                        if (sumAng > 3.141592653589793) { sumAng = 3.141592653589793; }
-                        float maxAcceptCos = (float)Math.Cos(sumAng);
-                        if (cosToCenter < maxAcceptCos) {
-                            continue;
-                        }
-                    }
-
-                    if (focusDist > 1e-4f) {
-                        float cosFocus = (fdx * spotDir.X + fdy * spotDir.Y + fdz * spotDir.Z) / focusDist;
-                        float cosOut = (float)Math.Cos((double)outerAngle);
-                        if (cosFocus > cosOut) {
-                            float cosIn = (float)Math.Cos((double)Math.Min(lt.InnerAngle, outerAngle));
-                            float coneFactor = cosIn > cosOut + 1e-4f
-                                ? Math.Min(1.0f, (cosFocus - cosOut) / (cosIn - cosOut))
-                                : 1.0f;
-                            score = score * (0.25f + 0.75f * coneFactor);
-                        } else {
-                            score = score * 0.15f;
-                        }
+                if (kind == (byte)2 && focusDist > 1e-4f) {
+                    float cosFocus = (fdx * sdx + fdy * sdy + fdz * sdz) / focusDist;
+                    if (cosFocus > cOut) {
+                        float cIn = cInArr[idx];
+                        float coneFactor = cIn > cOut + 1e-4f
+                            ? Math.Min(1.0f, (cosFocus - cOut) / (cIn - cOut))
+                            : 1.0f;
+                        score = score * (0.25f + 0.75f * coneFactor);
+                    } else {
+                        score = score * 0.15f;
                     }
                 }
 

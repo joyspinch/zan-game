@@ -21,13 +21,18 @@ internal sealed class VkPlanMeshEntry {
 }
 
 public sealed class VulkanPlanRenderer3D {
+    private const int FastMeshCap = 4096;
+
     private VulkanDevice3D device;
     private VulkanRasterPipeline3D pipeline;
     private bool ownsDevice;
     private bool ready;
 
     private Dictionary<int, VkPlanMeshEntry> meshes;
+    private VkPlanMeshEntry[] fastMeshes;
     private Dictionary<string, long> textures;
+    private string lastTexKey;
+    private long lastTexHandle;
     private List<VulkanDrawItem3D> drawPool;
     private List<VulkanDrawItem3D> frameItems;
     private Mat4 vp;
@@ -37,6 +42,7 @@ public sealed class VulkanPlanRenderer3D {
 
     public VulkanPlanRenderer3D() {
         this.meshes = new Dictionary<int, VkPlanMeshEntry>();
+        this.fastMeshes = new VkPlanMeshEntry[FastMeshCap];
         this.textures = new Dictionary<string, long>();
         this.drawPool = new List<VulkanDrawItem3D>();
         this.frameItems = new List<VulkanDrawItem3D>();
@@ -152,11 +158,17 @@ public sealed class VulkanPlanRenderer3D {
         entry.IndexBuffer = ib;
         entry.IndexCount = iCount;
         this.meshes[key] = entry;
+        if (key > 0 && key < FastMeshCap && this.fastMeshes != null) {
+            this.fastMeshes[key] = entry;
+        }
         if (key >= this.nextMeshKey) { this.nextMeshKey = key + 1; }
         return true;
     }
 
     public void RemoveMesh(int key) {
+        if (key > 0 && key < FastMeshCap && this.fastMeshes != null) {
+            this.fastMeshes[key] = null;
+        }
         VkPlanMeshEntry e = null;
         if (this.meshes != null && this.meshes.TryGetValue(key, out e) && e != null) {
             this.meshes.Remove(key);
@@ -170,6 +182,8 @@ public sealed class VulkanPlanRenderer3D {
     // 上传 2D RGBA8 纹理并按 textureKey 绑定（对应 Material.TextureKey）。
     public bool RegisterTextureRgba8(string textureKey, int texWidth, int texHeight, nint rgbaPixels) {
         if (!this.ready || textureKey == null || textureKey.Length == 0) { return false; }
+        this.lastTexKey = null;
+        this.lastTexHandle = 0L;
         long oldH;
         if (this.textures.TryGetValue(textureKey, out oldH) && oldH != 0L) {
             this.pipeline.DestroyTexture2D(oldH);
@@ -212,12 +226,16 @@ public sealed class VulkanPlanRenderer3D {
 
         this.frameItems.Clear();
         int n = plan.Count();
+        List<RenderItem> poolItems = plan.PoolItems();
+        int[] ordIdx = plan.OrderedIndices();
+        VkPlanMeshEntry[] fastM = this.fastMeshes;
         int poolIdx = 0;
         for (int i = 0; i < n; i = i + 1) {
-            RenderItem it = plan.ItemAt(i);
+            RenderItem it = poolItems[ordIdx[i]];
             if (it == null || it.IsSkinned) { continue; }
-            VkPlanMeshEntry me = null;
-            if (!this.meshes.TryGetValue(it.MeshKey, out me) || me == null) { continue; }
+            int mk = it.MeshKey;
+            VkPlanMeshEntry me = (mk > 0 && mk < FastMeshCap && fastM != null) ? fastM[mk] : null;
+            if (me == null && (!this.meshes.TryGetValue(mk, out me) || me == null)) { continue; }
 
             VulkanDrawItem3D di;
             if (poolIdx < this.drawPool.Count) {
@@ -232,28 +250,46 @@ public sealed class VulkanPlanRenderer3D {
             RenderTransform.MulInto(ref this.mvp, this.vp, it.Model);
             WriteVulkanMvpColMajor(this.mvp, di.MvpColMajor);
 
-            // 模型世界位置与局部空间光源/视线方向（经模型 3x3 转置变换，使法线在局部空间精确参与 GGX 计算）
+            // 模型世界位置与局部空间光源/视线方向（恒等 3x3 旋转缩放时免矩阵转置与两次开方归一化）
             Mat4 mm = it.Model;
             float objX = mm.M3; float objY = mm.M7; float objZ = mm.M11;
             float vx = camPos.X - objX; float vy = camPos.Y - objY; float vz = camPos.Z - objZ;
             Normalize3(ref vx, ref vy, ref vz);
 
-            float lxLocal = mm.M0 * wLightX + mm.M4 * wLightY + mm.M8 * wLightZ;
-            float lyLocal = mm.M1 * wLightX + mm.M5 * wLightY + mm.M9 * wLightZ;
-            float lzLocal = mm.M2 * wLightX + mm.M6 * wLightY + mm.M10 * wLightZ;
-            Normalize3(ref lxLocal, ref lyLocal, ref lzLocal);
+            float lxLocal;
+            float lyLocal;
+            float lzLocal;
+            float vxLocal;
+            float vyLocal;
+            float vzLocal;
+            if (mm.M0 == 1.0f && mm.M5 == 1.0f && mm.M10 == 1.0f
+                && mm.M1 == 0.0f && mm.M2 == 0.0f && mm.M4 == 0.0f
+                && mm.M6 == 0.0f && mm.M8 == 0.0f && mm.M9 == 0.0f) {
+                lxLocal = wLightX; lyLocal = wLightY; lzLocal = wLightZ;
+                vxLocal = vx; vyLocal = vy; vzLocal = vz;
+            } else {
+                lxLocal = mm.M0 * wLightX + mm.M4 * wLightY + mm.M8 * wLightZ;
+                lyLocal = mm.M1 * wLightX + mm.M5 * wLightY + mm.M9 * wLightZ;
+                lzLocal = mm.M2 * wLightX + mm.M6 * wLightY + mm.M10 * wLightZ;
+                Normalize3(ref lxLocal, ref lyLocal, ref lzLocal);
 
-            float vxLocal = mm.M0 * vx + mm.M4 * vy + mm.M8 * vz;
-            float vyLocal = mm.M1 * vx + mm.M5 * vy + mm.M9 * vz;
-            float vzLocal = mm.M2 * vx + mm.M6 * vy + mm.M10 * vz;
-            Normalize3(ref vxLocal, ref vyLocal, ref vzLocal);
+                vxLocal = mm.M0 * vx + mm.M4 * vy + mm.M8 * vz;
+                vyLocal = mm.M1 * vx + mm.M5 * vy + mm.M9 * vz;
+                vzLocal = mm.M2 * vx + mm.M6 * vy + mm.M10 * vz;
+                Normalize3(ref vxLocal, ref vyLocal, ref vzLocal);
+            }
 
             Material mat = it.Material != null ? it.Material : Material.Default;
+            string tk = (it.TextureKey != null && it.TextureKey.Length > 0) ? it.TextureKey : mat.TextureKey;
             long texH = 0L;
-            if (it.TextureKey != null && it.TextureKey.Length > 0) {
-                this.textures.TryGetValue(it.TextureKey, out texH);
-            } else if (mat.TextureKey != null && mat.TextureKey.Length > 0) {
-                this.textures.TryGetValue(mat.TextureKey, out texH);
+            if (tk != null && tk.Length > 0) {
+                if (this.lastTexKey != null && ((object)this.lastTexKey == (object)tk || this.lastTexKey == tk)) {
+                    texH = this.lastTexHandle;
+                } else {
+                    this.textures.TryGetValue(tk, out texH);
+                    this.lastTexKey = tk;
+                    this.lastTexHandle = texH;
+                }
             }
 
             di.VertexBuffer = me.VertexBuffer;
@@ -311,7 +347,7 @@ public sealed class VulkanPlanRenderer3D {
     public void Dispose() {
         if (this.meshes != null) {
             if (this.device != null && this.device.IsReady) {
-                foreach (int k in this.meshes.Keys) {
+                foreach (int k in this.meshes) {
                     VkPlanMeshEntry e = this.meshes[k];
                     if (e != null) {
                         if (e.VertexBuffer != 0L) { this.device.DestroyBuffer(e.VertexBuffer); }
@@ -321,6 +357,11 @@ public sealed class VulkanPlanRenderer3D {
             }
             this.meshes.Clear();
         }
+        if (this.fastMeshes != null) {
+            for (int i = 0; i < FastMeshCap; i = i + 1) { this.fastMeshes[i] = null; }
+        }
+        this.lastTexKey = null;
+        this.lastTexHandle = 0L;
         if (this.textures != null) { this.textures.Clear(); }
         if (this.pipeline != null) {
             this.pipeline.Dispose();

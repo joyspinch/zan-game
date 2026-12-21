@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.Intrinsics;
 using Zan.Game.Graphics;
 
 namespace Zan.Game.Render3D;
@@ -68,10 +69,70 @@ public class Frustum3D {
     }
 
     public bool TestSphere(float cx, float cy, float cz, float r) {
-        for (int i = 0; i < 6; i = i + 1) {
-            int o = i * 4;
-            if (this.p[o] * cx + this.p[o + 1] * cy + this.p[o + 2] * cz + this.p[o + 3] < -r) { return false; }
-        }
+        float[] planes = this.p;
+        float negR = -r;
+        if (planes[0] * cx + planes[1] * cy + planes[2] * cz + planes[3] < negR) { return false; }
+        if (planes[4] * cx + planes[5] * cy + planes[6] * cz + planes[7] < negR) { return false; }
+        if (planes[8] * cx + planes[9] * cy + planes[10] * cz + planes[11] < negR) { return false; }
+        if (planes[12] * cx + planes[13] * cy + planes[14] * cz + planes[15] < negR) { return false; }
+        if (planes[16] * cx + planes[17] * cy + planes[18] * cz + planes[19] < negR) { return false; }
+        if (planes[20] * cx + planes[21] * cy + planes[22] * cz + planes[23] < negR) { return false; }
         return true;
+    }
+
+    // 与标量 TestSphere 逐位等价的 4 球批量剔除（用于 PropAsset 边界块与首次帧扫描）。
+    public int TestSpheres4(Vector128 vx, Vector128 vy, Vector128 vz, Vector128 vr) {
+        float[] planes = this.p;
+        Vector128 vrPos = Vector128.AddFloat(vr, Vector128.Create(0.0f));
+        Vector128 d0 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(planes[0]), vx), Vector128.Multiply(Vector128.Create(planes[1]), vy)),
+                    Vector128.Multiply(Vector128.Create(planes[2]), vz)),
+                Vector128.Create(planes[3])),
+            vrPos);
+        Vector128 d1 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(planes[4]), vx), Vector128.Multiply(Vector128.Create(planes[5]), vy)),
+                    Vector128.Multiply(Vector128.Create(planes[6]), vz)),
+                Vector128.Create(planes[7])),
+            vrPos);
+        Vector128 d2 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(planes[8]), vx), Vector128.Multiply(Vector128.Create(planes[9]), vy)),
+                    Vector128.Multiply(Vector128.Create(planes[10]), vz)),
+                Vector128.Create(planes[11])),
+            vrPos);
+        Vector128 d3 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(planes[12]), vx), Vector128.Multiply(Vector128.Create(planes[13]), vy)),
+                    Vector128.Multiply(Vector128.Create(planes[14]), vz)),
+                Vector128.Create(planes[15])),
+            vrPos);
+        Vector128 d4 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(planes[16]), vx), Vector128.Multiply(Vector128.Create(planes[17]), vy)),
+                    Vector128.Multiply(Vector128.Create(planes[18]), vz)),
+                Vector128.Create(planes[19])),
+            vrPos);
+        Vector128 d5 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(planes[20]), vx), Vector128.Multiply(Vector128.Create(planes[21]), vy)),
+                    Vector128.Multiply(Vector128.Create(planes[22]), vz)),
+                Vector128.Create(planes[23])),
+            vrPos);
+        Vector128 anyNeg = Vector128.Or(Vector128.Or(Vector128.Or(d0, d1), Vector128.Or(d2, d3)), Vector128.Or(d4, d5));
+        int signBits = Vector128.ExtractMostSignificantBits(anyNeg);
+        int vis = 0;
+        if ((signBits & 0x0008) == 0) { vis = vis | 1; }
+        if ((signBits & 0x0080) == 0) { vis = vis | 2; }
+        if ((signBits & 0x0800) == 0) { vis = vis | 4; }
+        if ((signBits & 0x8000) == 0) { vis = vis | 8; }
+        return vis;
     }
 }

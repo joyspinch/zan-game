@@ -115,7 +115,7 @@ public class GameProfile {
         data.Put("bests", GameProfile.WriteLongs(this.bests));
         data.Put("counters", GameProfile.WriteLongs(this.counters));
         JsonValue fl = JsonValue.NewObject();
-        foreach (string k in this.flags.Keys) { fl.PutBool(k, this.flags[k]); }
+        foreach (string k in this.flags) { bool fv = false; if (this.flags.TryGetValue(k, out fv)) { fl.PutBool(k, fv); } }
         data.Put("flags", fl);
         return this.store.Save(0, data);
     }
@@ -136,7 +136,7 @@ public class GameProfile {
 
     static JsonValue WriteLongs(Dictionary<string, long> map) {
         JsonValue o = JsonValue.NewObject();
-        foreach (string k in map.Keys) { o.PutInt(k, map[k]); }
+        foreach (string k in map) { long mv = 0; if (map.TryGetValue(k, out mv)) { o.PutInt(k, mv); } }
         return o;
     }
 

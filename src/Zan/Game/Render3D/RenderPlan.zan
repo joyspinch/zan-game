@@ -44,14 +44,28 @@ public class RenderPlan {
     byte[] parVis;
     float[] parDepth;
     float[] soaMatBuf;
+    const int MatCacheSize = 32;
+    const int MatCacheMask = 31;
     string lastTexKey;
     int lastTexGroup;
-    Material lastCollectMat;
-    string lastCollectTex;
-    int lastCollectTexGrp;
-    bool lastCollectMulti;
-    int lastCollectAlbedo;
-    int lastCollectShadeKey;
+    int[] mcMatId;
+    int[] mcStamp;
+    string[] mcTex;
+    int[] mcTexGrp;
+    bool[] mcMulti;
+    int[] mcAlbedo;
+    int[] mcShadeKey;
+    float[] mcMetallic;
+    float[] mcShininess;
+    bool[] mcHasUpTint;
+    int[] mcUpTint;
+    float[] prepLights;
+    int prepLightCount;
+    bool framePostIdentity;
+    bool frameAllLightsDir;
+    float frameUpDiffR;
+    float frameUpDiffG;
+    float frameUpDiffB;
     bool keysValid;
     bool orderedListDirty;
     bool frameHasSkinned;
@@ -71,6 +85,7 @@ public class RenderPlan {
     float frameFwdX;
     float frameFwdY;
     float frameFwdZ;
+    float frameLodBiasSq;
     Vector3 frameCamPos;
     // LOD 距离偏置（画质分级经 Renderer3D.ApplyQuality 写入）：>1 更早降级。
     public float LodBias;
@@ -114,13 +129,16 @@ public class RenderPlan {
         // 0 号纹理组固定保留给空纹理 ""，免每项无纹理节点进字典查表。
         this.nextTexGroup = 1;
         this.lastTexKey = null;
-        this.lastCollectMat = null;
-        this.lastCollectTex = null;
         this.keysValid = true;
         this.considered = 0;
         this.culled = 0;
         this.frameStamp = this.frameStamp + 1;
-        if (this.frameStamp <= 0) { this.frameStamp = 1; }
+        if (this.frameStamp <= 0) {
+            this.frameStamp = 1;
+            if (this.mcStamp != null) {
+                for (int s = 0; s < MatCacheSize; s = s + 1) { this.mcStamp[s] = 0; }
+            }
+        }
         if (!hasScene || this.Camera == null) {
             this.FinishBuild();
             return false;
@@ -136,6 +154,16 @@ public class RenderPlan {
         this.frameFwdX = fwd.X;
         this.frameFwdY = fwd.Y;
         this.frameFwdZ = fwd.Z;
+        float lb = this.LodBias > 0.0f ? this.LodBias : 0.0f;
+        this.frameLodBiasSq = lb * lb;
+        this.framePostIdentity = this.Post == null
+            || (this.Post.Exposure == 1.0f && !(this.Post.FogDensity > 0.0f) && this.Post.Tonemap == TonemapKind.None);
+        if (this.CpuShading) {
+            this.PrepareFrameLights();
+        } else {
+            this.prepLightCount = 0;
+            this.frameAllLightsDir = false;
+        }
         return true;
     }
 
@@ -158,6 +186,9 @@ public class RenderPlan {
         this.parVis = null;
         this.parDepth = null;
         this.soaMatBuf = null;
+        this.prepLights = null;
+        this.mcMatId = null;
+        this.mcTex = null;
     }
 
     private static void WriteModelMatrixNative(nint dstPtr,
@@ -312,22 +343,26 @@ public class RenderPlan {
             int idx = this.itemCount;
             RenderItem it = this.TakeItem();
             Material mat = mats[i] != null ? mats[i] : Material.Default;
-            if (mat != this.lastCollectMat) {
-                this.CacheCollectMaterial(mat, stamp);
-            }
+            int matId = mat.Id;
+            int mSlot = (this.mcMatId != null && this.mcMatId[matId & MatCacheMask] == matId && this.mcStamp[matId & MatCacheMask] == stamp)
+                ? (matId & MatCacheMask)
+                : this.EnsureCachedMaterial(mat, stamp);
+            string mTex = this.mcTex[mSlot];
+            bool mMulti = this.mcMulti[mSlot];
+            int mAlbedo = this.mcAlbedo[mSlot];
             it.Model = Mat4.FromRowMajorPtr(matBuf + (nint)(i * 64));
             it.MeshKey = meshKeys[i];
-            if ((object)it.TextureKey != (object)this.lastCollectTex) { it.TextureKey = this.lastCollectTex; }
-            it.TexGroup = this.lastCollectTexGrp;
+            if ((object)it.TextureKey != (object)mTex) { it.TextureKey = mTex; }
+            it.TexGroup = this.mcTexGrp[mSlot];
             if (it.Material != mat) { it.Material = mat; }
-            it.MaterialId = this.lastCollectShadeKey;
-            it.NeedsMultiPass = this.lastCollectMulti;
+            it.MaterialId = this.mcShadeKey[mSlot];
+            it.NeedsMultiPass = mMulti;
             int lay = (int)layers[i];
             it.Layer = lay;
             it.Pass = lay == 1 ? 2 : (mat.AlphaCutoff > 0.001f ? 1 : 0);
-            it.ShaderId = this.lastCollectMulti ? 1 : 0;
+            it.ShaderId = mMulti ? 1 : 0;
             if (lay == 1) { this.frameHasTransparent = true; }
-            if (this.lastCollectMulti) { this.frameHasMultiPass = true; }
+            if (mMulti) { this.frameHasMultiPass = true; }
             if ((object)it.NodeName != (object)"") { it.NodeName = ""; }
             it.CastShadow = (flags[i] & RenderWorldSoA.FlagCastShadow) != 0;
             it.ReceiveShadow = (flags[i] & RenderWorldSoA.FlagReceiveShadow) != 0;
@@ -335,35 +370,146 @@ public class RenderPlan {
             if (it.Skeleton != null) { it.Skeleton = null; }
             it.Depth = depthArr[i];
             it.BoundsRadius = effR[i];
-            it.Albedo = this.lastCollectAlbedo;
-            it.Tint = this.lastCollectAlbedo;
+            it.Albedo = mAlbedo;
+            it.Tint = mAlbedo;
             this.PushKey(it, idx);
             this.itemCount = idx + 1;
         }
         this.FinishBuild();
     }
 
-    private void CacheCollectMaterial(Material mat, int stamp) {
-        this.lastCollectMat = mat;
+    private int EnsureCachedMaterial(Material mat, int stamp) {
+        int matId = mat.Id;
+        int slot = matId & MatCacheMask;
+        if (this.mcMatId != null && this.mcMatId[slot] == matId && this.mcStamp[slot] == stamp) {
+            return slot;
+        }
+        if (this.mcMatId == null) {
+            this.mcMatId = new int[MatCacheSize];
+            this.mcStamp = new int[MatCacheSize];
+            this.mcTex = new string[MatCacheSize];
+            this.mcTexGrp = new int[MatCacheSize];
+            this.mcMulti = new bool[MatCacheSize];
+            this.mcAlbedo = new int[MatCacheSize];
+            this.mcShadeKey = new int[MatCacheSize];
+            this.mcMetallic = new float[MatCacheSize];
+            this.mcShininess = new float[MatCacheSize];
+            this.mcHasUpTint = new bool[MatCacheSize];
+            this.mcUpTint = new int[MatCacheSize];
+        }
+        this.mcMatId[slot] = matId;
+        this.mcStamp[slot] = stamp;
         string tk = mat.TextureKey;
         if (tk == null || tk.Length == 0) {
-            this.lastCollectTex = "";
-            this.lastCollectTexGrp = 0;
+            this.mcTex[slot] = "";
+            this.mcTexGrp[slot] = 0;
         } else {
-            this.lastCollectTex = tk;
-            this.lastCollectTexGrp = this.TextureGroup(tk);
+            this.mcTex[slot] = tk;
+            this.mcTexGrp[slot] = this.TextureGroup(tk);
         }
-        this.lastCollectMulti = mat.RequiresMultiPass(stamp);
-        this.lastCollectAlbedo = mat.PackedAlbedo(stamp);
-        this.lastCollectShadeKey = mat.ShadingKey(stamp);
+        this.mcMulti[slot] = mat.RequiresMultiPass(stamp);
+        this.mcAlbedo[slot] = mat.PackedAlbedo(stamp);
+        this.mcShadeKey[slot] = mat.ShadingKey(stamp);
+        float m = mat.Metallic;
+        if (m < 0.0f) { m = 0.0f; }
+        if (m > 1.0f) { m = 1.0f; }
+        this.mcMetallic[slot] = m;
+        this.mcShininess[slot] = m > 0.0f ? Lighting.Shininess(mat.Roughness) : 1.0f;
+        if (this.CpuShading && this.framePostIdentity && this.frameAllLightsDir && m == 0.0f) {
+            float ur = mat.Red * (this.AmbientRed + this.frameUpDiffR) + 0.0f + mat.EmissiveRed;
+            float ug = mat.Green * (this.AmbientGreen + this.frameUpDiffG) + 0.0f + mat.EmissiveGreen;
+            float ub = mat.Blue * (this.AmbientBlue + this.frameUpDiffB) + 0.0f + mat.EmissiveBlue;
+            this.mcUpTint[slot] = Lighting.PackArgb(ur, ug, ub, mat.Alpha);
+            this.mcHasUpTint[slot] = true;
+        } else {
+            this.mcHasUpTint[slot] = false;
+        }
         if (mat.AlphaCutoff > 0.0001f || mat.DissolveThreshold > 0.0001f
             || mat.PixelDitherEnabled || mat.WindSwayEnabled) {
             this.frameHasCutoutOrWind = true;
         }
+        return slot;
+    }
+
+    private void PrepareFrameLights() {
+        List<Light> lights = this.Lights;
+        if (lights == null || lights.Count == 0) {
+            this.prepLightCount = 0;
+            this.frameAllLightsDir = true;
+            this.frameUpDiffR = 0.0f;
+            this.frameUpDiffG = 0.0f;
+            this.frameUpDiffB = 0.0f;
+            return;
+        }
+        int cap = lights.Count * 16;
+        if (this.prepLights == null || this.prepLights.Length < cap) {
+            this.prepLights = new float[cap < 64 ? 64 : cap];
+        }
+        float[] buf = this.prepLights;
+        int outCount = 0;
+        bool allDir = true;
+        float upR = 0.0f;
+        float upG = 0.0f;
+        float upB = 0.0f;
+        for (int i = 0; i < lights.Count; i = i + 1) {
+            Light lt = lights[i];
+            if (lt == null || !lt.Enabled) { continue; }
+            int o = outCount * 16;
+            if (lt.Kind == LightKind.Directional) {
+                Vector3 l = Vector3.Normalize(Vector3.Negate(lt.Direction));
+                buf[o + 0] = 0.0f;
+                buf[o + 1] = l.X;
+                buf[o + 2] = l.Y;
+                buf[o + 3] = l.Z;
+                float lamUp = l.Y * 0.5f + 0.5f;
+                if (lamUp < 0.0f) { lamUp = 0.0f; }
+                if (lamUp > 1.0f) { lamUp = 1.0f; }
+                float energyUp = lt.Intensity * 1.0f;
+                float kdUp = 1.0f * lamUp;
+                upR = upR + lt.Red * energyUp * kdUp;
+                upG = upG + lt.Green * energyUp * kdUp;
+                upB = upB + lt.Blue * energyUp * kdUp;
+            } else {
+                allDir = false;
+                buf[o + 0] = lt.Kind == LightKind.Spot ? 2.0f : 1.0f;
+                buf[o + 1] = lt.Position.X;
+                buf[o + 2] = lt.Position.Y;
+                buf[o + 3] = lt.Position.Z;
+                float rng = lt.Range;
+                buf[o + 4] = rng;
+                buf[o + 5] = rng > 0.0f ? (rng * rng * 1.0002f + 1e-10f) : 0.0f;
+                if (lt.Kind == LightKind.Spot) {
+                    buf[o + 6] = lt.Direction.X;
+                    buf[o + 7] = lt.Direction.Y;
+                    buf[o + 8] = lt.Direction.Z;
+                    buf[o + 9] = (float)Math.Cos((double)lt.OuterAngle);
+                    buf[o + 10] = (float)Math.Cos((double)lt.InnerAngle);
+                }
+            }
+            buf[o + 12] = lt.Red;
+            buf[o + 13] = lt.Green;
+            buf[o + 14] = lt.Blue;
+            buf[o + 15] = lt.Intensity;
+            outCount = outCount + 1;
+        }
+        this.prepLightCount = outCount;
+        this.frameAllLightsDir = allDir;
+        this.frameUpDiffR = upR;
+        this.frameUpDiffG = upG;
+        this.frameUpDiffB = upB;
+    }
+
+    private static float LeafRadius(SceneNode node, Vector3 s) {
+        if (s.X == 1.0f && s.Y == 1.0f && s.Z == 1.0f) { return node.BoundsRadius; }
+        float sx = s.X < 0.0f ? -s.X : s.X;
+        float sy = s.Y < 0.0f ? -s.Y : s.Y;
+        float sz = s.Z < 0.0f ? -s.Z : s.Z;
+        float maxS = sx > sy ? (sx > sz ? sx : sz) : (sy > sz ? sy : sz);
+        return node.BoundsRadius * maxS;
     }
 
     // 遍历场景树。parentWorld / parentRot 是父级的世界变换与旋转；parentIdentity 为父级世界阵恒等
-    // （根与挂在恒等节点下的子树）时，叶节点直接用 Local.Position 先做 LOD / 视锥剔除，通过后再把
+    // （根与挂在恒等节点下的子树）时，叶节点直接用 Local.Position 先做 4 路 SIMD 视锥剔除与 LOD，通过后再把
     // 局部变换直写进 it.Model，彻底省掉被剔除物体的 4x4 矩阵计算与通过物体的 64B 拷贝。
     void Collect(SceneNode node, Mat4 parentWorld, bool parentIdentity, Quaternion parentRot, int depth) {
         if (node == null || !node.Visible) { return; }
@@ -403,8 +549,7 @@ public class RenderPlan {
                     float ddx = px - this.frameCamX;
                     float ddy = py - this.frameCamY;
                     float ddz = pz - this.frameCamZ;
-                    float dist = (float)Math.Sqrt((double)(ddx * ddx + ddy * ddy + ddz * ddz));
-                    meshKey = node.Lod.SelectMeshKey(dist * this.LodBias);
+                    meshKey = node.Lod.SelectMeshKeySq((ddx * ddx + ddy * ddy + ddz * ddz) * this.frameLodBiasSq);
                 }
                 if (meshKey > 0) {
                     this.EmitItem(node, meshKey, world, false, px, py, pz, radius, worldRot);
@@ -418,16 +563,61 @@ public class RenderPlan {
 
         if (worldIdentity) {
             List<SceneNode> children = node.Children;
-            for (int i = 0; i < childCount; i = i + 1) {
-                SceneNode child = children[i];
-                if (child == null || !child.Visible) { continue; }
-                if (child.Children.Count == 0) {
-                    if (child.MeshKey > 0 || child.Lod != null) {
-                        this.CollectIdentityLeaf(child);
+            Frustum frustum = this.frameFrustum;
+            int i = 0;
+            int lim4 = childCount - 3;
+            while (i < lim4) {
+                SceneNode c0 = children[i];
+                SceneNode c1 = children[i + 1];
+                SceneNode c2 = children[i + 2];
+                SceneNode c3 = children[i + 3];
+                if (c0 != null && c0.Visible && c0.Children.Count == 0 && (c0.MeshKey > 0 || c0.Lod != null) &&
+                    c1 != null && c1.Visible && c1.Children.Count == 0 && (c1.MeshKey > 0 || c1.Lod != null) &&
+                    c2 != null && c2.Visible && c2.Children.Count == 0 && (c2.MeshKey > 0 || c2.Lod != null) &&
+                    c3 != null && c3.Visible && c3.Children.Count == 0 && (c3.MeshKey > 0 || c3.Lod != null)) {
+                    this.considered = this.considered + 4;
+                    float r0 = LeafRadius(c0, c0.Local.Scale);
+                    float r1 = LeafRadius(c1, c1.Local.Scale);
+                    float r2 = LeafRadius(c2, c2.Local.Scale);
+                    float r3 = LeafRadius(c3, c3.Local.Scale);
+                    int vis = frustum.ContainsSpheres4Exact(
+                        Vector128.Create(c0.Local.Position.X, c1.Local.Position.X, c2.Local.Position.X, c3.Local.Position.X),
+                        Vector128.Create(c0.Local.Position.Y, c1.Local.Position.Y, c2.Local.Position.Y, c3.Local.Position.Y),
+                        Vector128.Create(c0.Local.Position.Z, c1.Local.Position.Z, c2.Local.Position.Z, c3.Local.Position.Z),
+                        Vector128.Create(r0, r1, r2, r3));
+                    if (vis == 0) {
+                        this.culled = this.culled + 4;
+                        i = i + 4;
+                        continue;
                     }
-                } else {
-                    this.Collect(child, world, true, worldRot, depth + 1);
+                    if ((vis & 1) != 0) { this.EmitVisibleIdentityLeaf(c0, r0); } else { this.culled = this.culled + 1; }
+                    if ((vis & 2) != 0) { this.EmitVisibleIdentityLeaf(c1, r1); } else { this.culled = this.culled + 1; }
+                    if ((vis & 4) != 0) { this.EmitVisibleIdentityLeaf(c2, r2); } else { this.culled = this.culled + 1; }
+                    if ((vis & 8) != 0) { this.EmitVisibleIdentityLeaf(c3, r3); } else { this.culled = this.culled + 1; }
+                    i = i + 4;
+                    continue;
                 }
+                if (c0 != null && c0.Visible) {
+                    if (c0.Children.Count == 0) {
+                        if (c0.MeshKey > 0 || c0.Lod != null) { this.CollectIdentityLeaf(c0); }
+                    } else {
+                        this.Collect(c0, world, true, worldRot, depth + 1);
+                    }
+                }
+                i = i + 1;
+            }
+            while (i < childCount) {
+                SceneNode child = children[i];
+                if (child != null && child.Visible) {
+                    if (child.Children.Count == 0) {
+                        if (child.MeshKey > 0 || child.Lod != null) {
+                            this.CollectIdentityLeaf(child);
+                        }
+                    } else {
+                        this.Collect(child, world, true, worldRot, depth + 1);
+                    }
+                }
+                i = i + 1;
             }
             return;
         }
@@ -436,51 +626,210 @@ public class RenderPlan {
         }
     }
 
-    private void CollectIdentityLeaf(SceneNode node) {
-        this.considered = this.considered + 1;
-        Transform3D loc = node.Local;
-        float px = loc.Position.X;
-        float py = loc.Position.Y;
-        float pz = loc.Position.Z;
-        float sx = loc.Scale.X < 0.0f ? -loc.Scale.X : loc.Scale.X;
-        float sy = loc.Scale.Y < 0.0f ? -loc.Scale.Y : loc.Scale.Y;
-        float sz = loc.Scale.Z < 0.0f ? -loc.Scale.Z : loc.Scale.Z;
-        float maxS = sx > sy ? (sx > sz ? sx : sz) : (sy > sz ? sy : sz);
-        float radius = node.BoundsRadius * maxS;
-        if (!this.frameFrustum.ContainsSphere(px, py, pz, radius)) {
-            this.culled = this.culled + 1;
-            return;
-        }
+    private void EmitVisibleIdentityLeaf(SceneNode node, float radius) {
+        float px = node.Local.Position.X;
+        float py = node.Local.Position.Y;
+        float pz = node.Local.Position.Z;
         int meshKey = node.MeshKey;
         if (node.Lod != null) {
             float ddx = px - this.frameCamX;
             float ddy = py - this.frameCamY;
             float ddz = pz - this.frameCamZ;
-            float dist = (float)Math.Sqrt((double)(ddx * ddx + ddy * ddy + ddz * ddz));
-            meshKey = node.Lod.SelectMeshKey(dist * this.LodBias);
+            meshKey = node.Lod.SelectMeshKeySq((ddx * ddx + ddy * ddy + ddz * ddz) * this.frameLodBiasSq);
             if (meshKey <= 0) {
                 this.culled = this.culled + 1;
                 return;
             }
         }
-        this.EmitItem(node, meshKey, Mat4.Zero, true, px, py, pz, radius, loc.Rotation);
+        this.EmitItem(node, meshKey, Mat4.Zero, true, px, py, pz, radius, node.Local.Rotation);
+    }
+
+    private void CollectIdentityLeaf(SceneNode node) {
+        this.considered = this.considered + 1;
+        float radius = LeafRadius(node, node.Local.Scale);
+        if (!this.frameFrustum.ContainsSphere(node.Local.Position.X, node.Local.Position.Y, node.Local.Position.Z, radius)) {
+            this.culled = this.culled + 1;
+            return;
+        }
+        this.EmitVisibleIdentityLeaf(node, radius);
+    }
+
+    private void ShadePrepared(Material mat, float metallic, float shininess,
+                               float px, float py, float pz,
+                               Vector3 localNormal, Quaternion worldRot,
+                               out float outRed, out float outGreen, out float outBlue) {
+        if (this.prepLightCount == 0) {
+            outRed = mat.Red * this.AmbientRed + mat.EmissiveRed;
+            outGreen = mat.Green * this.AmbientGreen + mat.EmissiveGreen;
+            outBlue = mat.Blue * this.AmbientBlue + mat.EmissiveBlue;
+            return;
+        }
+        Vector3 normal;
+        if (worldRot.X == 0.0f && worldRot.Y == 0.0f && worldRot.Z == 0.0f && (worldRot.W == 1.0f || worldRot.W == -1.0f)) {
+            normal = new Vector3(localNormal.X + 0.0f, localNormal.Y + 0.0f, localNormal.Z + 0.0f);
+        } else {
+            normal = Quaternion.Rotate(localNormal, worldRot);
+        }
+        float nLenSq = normal.X * normal.X + normal.Y * normal.Y + normal.Z * normal.Z;
+        float nx = 0.0f;
+        float ny = 0.0f;
+        float nz = 0.0f;
+        if (nLenSq == 1.0f) {
+            nx = normal.X;
+            ny = normal.Y;
+            nz = normal.Z;
+        } else {
+            float nLen = (float)Math.Sqrt((double)nLenSq);
+            if (nLen > 0.00001f) {
+                float invN = 1.0f / nLen;
+                nx = normal.X * invN;
+                ny = normal.Y * invN;
+                nz = normal.Z * invN;
+            }
+        }
+        float vx = 0.0f;
+        float vy = 0.0f;
+        float vz = 0.0f;
+        if (metallic > 0.0f) {
+            float vdx = this.frameCamX - px;
+            float vdy = this.frameCamY - py;
+            float vdz = this.frameCamZ - pz;
+            float vLen = (float)Math.Sqrt((double)(vdx * vdx + vdy * vdy + vdz * vdz));
+            if (vLen > 0.00001f) {
+                float invV = 1.0f / vLen;
+                vx = vdx * invV;
+                vy = vdy * invV;
+                vz = vdz * invV;
+            }
+        }
+        float diffRed = 0.0f;
+        float diffGreen = 0.0f;
+        float diffBlue = 0.0f;
+        float specRed = 0.0f;
+        float specGreen = 0.0f;
+        float specBlue = 0.0f;
+        float[] buf = this.prepLights;
+        int count = this.prepLightCount;
+        float oneMinusMetallic = 1.0f - metallic;
+        for (int i = 0; i < count; i = i + 1) {
+            int o = i * 16;
+            float kind = buf[o + 0];
+            float lx;
+            float ly;
+            float lz;
+            float atten = 1.0f;
+            if (kind == 0.0f) {
+                lx = buf[o + 1];
+                ly = buf[o + 2];
+                lz = buf[o + 3];
+            } else {
+                float dx = buf[o + 1] - px;
+                float dy = buf[o + 2] - py;
+                float dz = buf[o + 3] - pz;
+                float distSq = dx * dx + dy * dy + dz * dz;
+                float rng = buf[o + 4];
+                if (rng > 0.0f && distSq > buf[o + 5]) { continue; }
+                float dist = (float)Math.Sqrt((double)distSq);
+                if (rng > 0.0f) {
+                    float k = 1.0f - dist / rng;
+                    if (k <= 0.0f) { continue; }
+                    atten = k * k;
+                }
+                float tlx = 0.0f;
+                float tly = 0.0f;
+                float tlz = 0.0f;
+                if (dist > 0.00001f) {
+                    float invD = 1.0f / dist;
+                    tlx = dx * invD;
+                    tly = dy * invD;
+                    tlz = dz * invD;
+                }
+                if (kind == 2.0f) {
+                    float cosOuter = buf[o + 9];
+                    float cosInner = buf[o + 10];
+                    float cd = (-tlx) * buf[o + 6] + (-tly) * buf[o + 7] + (-tlz) * buf[o + 8];
+                    float cone = 0.0f;
+                    if (cosInner > cosOuter) {
+                        cone = (cd - cosOuter) / (cosInner - cosOuter);
+                    } else if (cd >= cosOuter) {
+                        cone = 1.0f;
+                    }
+                    if (cone > 1.0f) { cone = 1.0f; }
+                    if (cone <= 0.0f) { continue; }
+                    atten = atten * cone;
+                }
+                float tlLen = (float)Math.Sqrt((double)(tlx * tlx + tly * tly + tlz * tlz));
+                if (tlLen > 0.00001f) {
+                    float invTl = 1.0f / tlLen;
+                    lx = tlx * invTl;
+                    ly = tly * invTl;
+                    lz = tlz * invTl;
+                } else {
+                    lx = 0.0f;
+                    ly = 0.0f;
+                    lz = 0.0f;
+                }
+            }
+            float lam = (nx * lx + ny * ly + nz * lz) * 0.5f + 0.5f;
+            if (lam < 0.0f) { lam = 0.0f; }
+            if (lam > 1.0f) { lam = 1.0f; }
+            float energy = buf[o + 15] * atten;
+            float kd = oneMinusMetallic * lam;
+            float lr = buf[o + 12];
+            float lg = buf[o + 13];
+            float lb = buf[o + 14];
+            diffRed = diffRed + lr * energy * kd;
+            diffGreen = diffGreen + lg * energy * kd;
+            diffBlue = diffBlue + lb * energy * kd;
+            if (metallic > 0.0f) {
+                float hx = lx + vx;
+                float hy = ly + vy;
+                float hz = lz + vz;
+                float hLen = (float)Math.Sqrt((double)(hx * hx + hy * hy + hz * hz));
+                if (hLen > 0.00001f) {
+                    float invH = 1.0f / hLen;
+                    hx = hx * invH;
+                    hy = hy * invH;
+                    hz = hz * invH;
+                } else {
+                    hx = 0.0f;
+                    hy = 0.0f;
+                    hz = 0.0f;
+                }
+                float nh = nx * hx + ny * hy + nz * hz;
+                if (nh > 0.0f) {
+                    float sp = (float)Math.Pow((double)nh, (double)shininess) * metallic * energy;
+                    specRed = specRed + lr * sp;
+                    specGreen = specGreen + lg * sp;
+                    specBlue = specBlue + lb * sp;
+                }
+            }
+        }
+        outRed = mat.Red * (this.AmbientRed + diffRed) + specRed + mat.EmissiveRed;
+        outGreen = mat.Green * (this.AmbientGreen + diffGreen) + specGreen + mat.EmissiveGreen;
+        outBlue = mat.Blue * (this.AmbientBlue + diffBlue) + specBlue + mat.EmissiveBlue;
     }
 
     private void EmitItem(SceneNode node, int meshKey, Mat4 world, bool writeLocal,
                           float px, float py, float pz, float boundsRadius, Quaternion worldRot) {
         Material mat = node.Material == null ? Material.Default : node.Material;
-        if (mat != this.lastCollectMat) {
-            this.CacheCollectMaterial(mat, this.frameStamp);
-        }
+        int matId = mat.Id;
+        int stamp = this.frameStamp;
+        int mSlot = (this.mcMatId != null && this.mcMatId[matId & MatCacheMask] == matId && this.mcStamp[matId & MatCacheMask] == stamp)
+            ? (matId & MatCacheMask)
+            : this.EnsureCachedMaterial(mat, stamp);
+        string mTex = this.mcTex[mSlot];
+        bool mMulti = this.mcMulti[mSlot];
+        int albedo = this.mcAlbedo[mSlot];
         int idx = this.itemCount;
         RenderItem it = this.TakeItem();
         it.MeshKey = meshKey;
-        if ((object)it.TextureKey != (object)this.lastCollectTex) { it.TextureKey = this.lastCollectTex; }
-        it.TexGroup = this.lastCollectTexGrp;
+        if ((object)it.TextureKey != (object)mTex) { it.TextureKey = mTex; }
+        it.TexGroup = this.mcTexGrp[mSlot];
         if (it.Material != mat) { it.Material = mat; }
-        it.MaterialId = this.lastCollectShadeKey;
-        it.NeedsMultiPass = this.lastCollectMulti;
-        if (this.lastCollectMulti) { this.frameHasMultiPass = true; }
+        it.MaterialId = this.mcShadeKey[mSlot];
+        it.NeedsMultiPass = mMulti;
+        if (mMulti) { this.frameHasMultiPass = true; }
         if (writeLocal) {
             RenderTransform.WriteModelMatrix(ref it.Model, node.Local);
         } else {
@@ -495,7 +844,7 @@ public class RenderPlan {
         it.ReceiveShadow = node.ReceiveShadow;
         bool skinned = node.IsSkinned;
         it.IsSkinned = skinned;
-        it.ShaderId = skinned ? 2 : (this.lastCollectMulti ? 1 : 0);
+        it.ShaderId = skinned ? 2 : (mMulti ? 1 : 0);
         if (skinned) { this.frameHasSkinned = true; }
         if (it.Skeleton != node.Skeleton) { it.Skeleton = node.Skeleton; }
         float viewDepth = (px - this.frameCamX) * this.frameFwdX
@@ -503,26 +852,29 @@ public class RenderPlan {
                         + (pz - this.frameCamZ) * this.frameFwdZ;
         it.Depth = viewDepth;
         it.BoundsRadius = boundsRadius;
-        int albedo = this.lastCollectAlbedo;
         it.Albedo = albedo;
         if (this.CpuShading) {
-            Vector3 pos = new Vector3(px, py, pz);
-            Vector3 normal = Quaternion.Rotate(node.Normal, worldRot);
-            float r;
-            float g;
-            float b;
-            Lighting.Shade(mat, pos, normal, this.Lights, this.frameCamPos,
-                           this.AmbientRed, this.AmbientGreen, this.AmbientBlue,
-                           out r, out g, out b);
-            float pr = 0.0f;
-            float pg = 0.0f;
-            float pb = 0.0f;
-            if (this.Post != null) {
-                this.Post.Apply(r, g, b, viewDepth, out pr, out pg, out pb);
+            if (this.mcHasUpTint[mSlot]
+                && node.Normal.X == 0.0f && node.Normal.Y == 1.0f && node.Normal.Z == 0.0f
+                && worldRot.X == 0.0f && worldRot.Y == 0.0f && worldRot.Z == 0.0f
+                && (worldRot.W == 1.0f || worldRot.W == -1.0f)) {
+                it.Tint = this.mcUpTint[mSlot];
             } else {
-                pr = r; pg = g; pb = b;
+                float r;
+                float g;
+                float b;
+                this.ShadePrepared(mat, this.mcMetallic[mSlot], this.mcShininess[mSlot],
+                    px, py, pz, node.Normal, worldRot, out r, out g, out b);
+                if (this.framePostIdentity) {
+                    it.Tint = Lighting.PackArgb(r, g, b, mat.Alpha);
+                } else {
+                    float pr = 0.0f;
+                    float pg = 0.0f;
+                    float pb = 0.0f;
+                    this.Post.Apply(r, g, b, viewDepth, out pr, out pg, out pb);
+                    it.Tint = Lighting.PackArgb(pr, pg, pb, mat.Alpha);
+                }
             }
-            it.Tint = Lighting.PackArgb(pr, pg, pb, mat.Alpha);
         } else {
             it.Tint = albedo;
         }

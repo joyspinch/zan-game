@@ -120,6 +120,62 @@ public class Frustum {
         return vis;
     }
 
+    // 与标量 ContainsSphere 逐位等价的 4 宽非融合乘加视锥球剔除（保持 ((a*x + b*y) + c*z) + d 求值顺序）。
+    public int ContainsSpheres4Exact(Vector128 vx, Vector128 vy, Vector128 vz, Vector128 vr) {
+        float[] p = this.Planes;
+        Vector128 vrPos = Vector128.AddFloat(vr, Vector128.Create(0.0f));
+        Vector128 d0 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(p[0]), vx), Vector128.Multiply(Vector128.Create(p[1]), vy)),
+                    Vector128.Multiply(Vector128.Create(p[2]), vz)),
+                Vector128.Create(p[3])),
+            vrPos);
+        Vector128 d1 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(p[4]), vx), Vector128.Multiply(Vector128.Create(p[5]), vy)),
+                    Vector128.Multiply(Vector128.Create(p[6]), vz)),
+                Vector128.Create(p[7])),
+            vrPos);
+        Vector128 d2 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(p[8]), vx), Vector128.Multiply(Vector128.Create(p[9]), vy)),
+                    Vector128.Multiply(Vector128.Create(p[10]), vz)),
+                Vector128.Create(p[11])),
+            vrPos);
+        Vector128 d3 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(p[12]), vx), Vector128.Multiply(Vector128.Create(p[13]), vy)),
+                    Vector128.Multiply(Vector128.Create(p[14]), vz)),
+                Vector128.Create(p[15])),
+            vrPos);
+        Vector128 d4 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(p[16]), vx), Vector128.Multiply(Vector128.Create(p[17]), vy)),
+                    Vector128.Multiply(Vector128.Create(p[18]), vz)),
+                Vector128.Create(p[19])),
+            vrPos);
+        Vector128 d5 = Vector128.AddFloat(
+            Vector128.AddFloat(
+                Vector128.AddFloat(
+                    Vector128.AddFloat(Vector128.Multiply(Vector128.Create(p[20]), vx), Vector128.Multiply(Vector128.Create(p[21]), vy)),
+                    Vector128.Multiply(Vector128.Create(p[22]), vz)),
+                Vector128.Create(p[23])),
+            vrPos);
+        Vector128 anyNeg = Vector128.Or(Vector128.Or(Vector128.Or(d0, d1), Vector128.Or(d2, d3)), Vector128.Or(d4, d5));
+        int signBits = Vector128.ExtractMostSignificantBits(anyNeg);
+        int vis = 0;
+        if ((signBits & 0x0008) == 0) { vis = vis | 1; }
+        if ((signBits & 0x0080) == 0) { vis = vis | 2; }
+        if ((signBits & 0x0800) == 0) { vis = vis | 4; }
+        if ((signBits & 0x8000) == 0) { vis = vis | 8; }
+        return vis;
+    }
+
     // 点是否在视锥内。
     public bool ContainsPoint(Vector3 point) {
         return this.ContainsSphere(point, 0.0f);
