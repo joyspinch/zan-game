@@ -14,7 +14,9 @@ public class RibbonTrail3D {
     public float TailWidth;
     public int MaxPoints;
 
-    private List<TrailSample3D> points;
+    private TrailSample3D[] ring;
+    private int ringHead;
+    private int ringCount;
     private Mesh3D reusableMesh;
 
     public RibbonTrail3D(float lifetimeSec, float headWidth, float tailWidth, int maxPoints) {
@@ -23,37 +25,90 @@ public class RibbonTrail3D {
         this.HeadWidth = headWidth > 0.001f ? headWidth : 0.35f;
         this.TailWidth = tailWidth >= 0.0f ? tailWidth : 0.02f;
         this.MaxPoints = maxPoints >= 2 ? maxPoints : 64;
-        this.points = new List<TrailSample3D>();
+        this.ring = new TrailSample3D[this.MaxPoints];
+        this.ringHead = 0;
+        this.ringCount = 0;
         this.reusableMesh = null;
     }
 
-    public int PointCount { get { return this.points.Count; } }
+    public int PointCount { get { return this.ringCount; } }
 
     public void Clear() {
-        this.points.Clear();
+        this.ringHead = 0;
+        this.ringCount = 0;
     }
 
-    // 推进所有采样点年龄并剔除过期尾部点。
+    private TrailSample3D SampleAt(int logicalIndex) {
+        int cap = this.ring.Length;
+        int idx = this.ringHead + logicalIndex;
+        if (idx >= cap) { idx = idx - cap; }
+        return this.ring[idx];
+    }
+
+    private void EnsureRingCapacity() {
+        int targetCap = this.MaxPoints >= 2 ? this.MaxPoints : 2;
+        if (this.ring != null && this.ring.Length == targetCap) { return; }
+        TrailSample3D[] next = new TrailSample3D[targetCap];
+        int keep = this.ringCount < targetCap ? this.ringCount : targetCap;
+        int drop = this.ringCount - keep;
+        for (int i = 0; i < keep; i = i + 1) {
+            next[i] = this.SampleAt(drop + i);
+        }
+        this.ring = next;
+        this.ringHead = 0;
+        this.ringCount = keep;
+    }
+
+    // 推进所有采样点年龄并按环形头游标 O(1) 剔除过期尾部点。
     public void Update(float dtSec) {
-        if (dtSec <= 0.0f) { return; }
-        for (int i = this.points.Count - 1; i >= 0; i = i - 1) {
-            this.points[i].AgeSec = this.points[i].AgeSec + dtSec;
-            if (this.points[i].AgeSec >= this.LifetimeSec) {
-                this.points.RemoveAt(i);
+        if (dtSec <= 0.0f || this.ringCount == 0) { return; }
+        int cap = this.ring.Length;
+        int w = 0;
+        for (int i = 0; i < this.ringCount; i = i + 1) {
+            TrailSample3D s = this.SampleAt(i);
+            s.AgeSec = s.AgeSec + dtSec;
+            if (s.AgeSec < this.LifetimeSec) {
+                int dst = this.ringHead + w;
+                if (dst >= cap) { dst = dst - cap; }
+                int src = this.ringHead + i;
+                if (src >= cap) { src = src - cap; }
+                if (dst != src) {
+                    TrailSample3D tmp = this.ring[dst];
+                    this.ring[dst] = s;
+                    this.ring[src] = tmp;
+                }
+                w = w + 1;
             }
         }
+        this.ringCount = w;
+        if (w == 0) { this.ringHead = 0; }
     }
 
-    // 追加新头部世界坐标（若距上一个点小于 MinVertexDistance 则跳过，避免零长度退化切线）。
+    // 追加新头部世界坐标（环形槽位零分配复用；距上一点小于 MinVertexDistance 则跳过）。
     public bool AddPoint(Vector3 worldPos) {
-        if (this.points.Count > 0) {
-            TrailSample3D last = this.points[this.points.Count - 1];
+        this.EnsureRingCapacity();
+        int cap = this.ring.Length;
+        if (this.ringCount > 0) {
+            TrailSample3D last = this.SampleAt(this.ringCount - 1);
             float dist = Vector3.Distance(last.Position, worldPos);
             if (dist < this.MinVertexDistance) { return false; }
         }
-        this.points.Add(new TrailSample3D(worldPos));
-        while (this.points.Count > this.MaxPoints) {
-            this.points.RemoveAt(0);
+        int writeIdx;
+        if (this.ringCount < cap) {
+            writeIdx = this.ringHead + this.ringCount;
+            if (writeIdx >= cap) { writeIdx = writeIdx - cap; }
+            this.ringCount = this.ringCount + 1;
+        } else {
+            writeIdx = this.ringHead;
+            this.ringHead = this.ringHead + 1;
+            if (this.ringHead >= cap) { this.ringHead = 0; }
+        }
+        TrailSample3D slot = this.ring[writeIdx];
+        if (slot == null) {
+            this.ring[writeIdx] = new TrailSample3D(worldPos);
+        } else {
+            slot.Position = worldPos;
+            slot.AgeSec = 0.0f;
         }
         return true;
     }
@@ -69,18 +124,19 @@ public class RibbonTrail3D {
     public void BuildMeshInto(Vector3 cameraPos, float r, float g, float b, Mesh3D mesh) {
         if (mesh == null) { return; }
         mesh.Reset();
-        int n = this.points.Count;
+        int n = this.ringCount;
         if (n < 2) { return; }
 
         for (int i = 0; i < n; i = i + 1) {
-            Vector3 p = this.points[i].Position;
+            TrailSample3D curSample = this.SampleAt(i);
+            Vector3 p = curSample.Position;
             Vector3 tangent;
             if (i == 0) {
-                tangent = Vector3.Subtract(this.points[1].Position, p);
+                tangent = Vector3.Subtract(this.SampleAt(1).Position, p);
             } else if (i == n - 1) {
-                tangent = Vector3.Subtract(p, this.points[n - 2].Position);
+                tangent = Vector3.Subtract(p, this.SampleAt(n - 2).Position);
             } else {
-                tangent = Vector3.Subtract(this.points[i + 1].Position, this.points[i - 1].Position);
+                tangent = Vector3.Subtract(this.SampleAt(i + 1).Position, this.SampleAt(i - 1).Position);
             }
             if (tangent.LengthSquared() < 1e-8f) {
                 tangent = new Vector3(0.0f, 0.0f, 1.0f);
@@ -104,7 +160,7 @@ public class RibbonTrail3D {
 
             // frac = 0 表示最老尾部，1 表示最新头部
             float frac = (float)i / (float)(n - 1);
-            float lifeAlpha = 1.0f - (this.points[i].AgeSec / this.LifetimeSec);
+            float lifeAlpha = 1.0f - (curSample.AgeSec / this.LifetimeSec);
             if (lifeAlpha < 0.0f) { lifeAlpha = 0.0f; }
             float alpha = frac * lifeAlpha;
             float halfW = (this.TailWidth + (this.HeadWidth - this.TailWidth) * frac) * 0.5f;
@@ -119,5 +175,15 @@ public class RibbonTrail3D {
             int baseIdx = i * 2;
             mesh.Quad(baseIdx, baseIdx + 1, baseIdx + 3, baseIdx + 2);
         }
+    }
+}
+
+internal class TrailSample3D {
+    public Vector3 Position;
+    public float AgeSec;
+
+    public TrailSample3D(Vector3 pos) {
+        this.Position = pos;
+        this.AgeSec = 0.0f;
     }
 }

@@ -16,3 +16,10 @@ internal class GltfAccessor {
     public int ComponentCount;
     public bool Normalized;
 }
+
+internal class GltfBufferView {
+    public int BufferIndex;
+    public int ByteOffset;
+    public int ByteLength;
+    public int ByteStride;
+}

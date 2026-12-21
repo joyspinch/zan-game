@@ -1,0 +1,99 @@
+using System;
+using System.Text;
+
+using System.Collections.Generic;
+namespace Zan.Game.Graphics.Gpu;
+
+internal struct BitmapView {
+    public nint Pixels;
+    public int Width;
+    public int Height;
+    public int Stride;
+    public ulong Serial;
+}
+
+internal sealed class GpuBloomProgram {
+    public uint Program;
+    public int USrc = -1; public int USrcTexel = -1; public int UThresh = -1; public int URadius = -1;
+    public int UScene = -1; public int UBloom = -1; public int UIntensity = -1;
+}
+
+internal sealed class GpuDepth {
+    public bool Opaque;
+    public uint Renderbuffer;
+    public int Width;
+    public int Height;
+    public uint AttachedFbo;
+}
+
+internal struct GpuFrameInfo {
+    public nint ApiPtr;
+    public uint Framebuffer;
+    public int Width;
+    public int Height;
+    public int ClipX;
+    public int ClipY;
+    public int ClipW;
+    public int ClipH;
+    public ulong Epoch;
+}
+
+internal sealed class GpuMesh {
+    public int Id;
+    public ulong Epoch;
+    public uint Vao;
+    public uint Vbo;
+    public uint Ebo;
+    public int IndexCount;
+    public bool Colored;
+    public bool Skinned;
+    public bool InstReady;
+    public uint LastInstVbo;
+    public nint LastInstOffset = -1;
+}
+
+internal sealed class GpuScreenLightProgram {
+    public uint Program;
+    public int UScene = -1; public int UDepth = -1; public int UShadowMap = -1;
+    public int UInvVP = -1; public int UVP = -1; public int ULightVP = -1;
+    public int UCamPos = -1; public int USunDir = -1; public int USunColor = -1;
+    public int UVol = -1; public int UAo = -1; public int UShadowOn = -1;
+    public int UOut = -1; public int UFx = -1; public int UFxTexel = -1;
+}
+
+internal sealed class GpuShadowProgram {
+    public uint Program;
+    public int ULightVp = -1;
+    public int UModel = -1;
+    public int UBones = -1;
+    public int UWindParams = -1;
+}
+
+internal sealed class GpuSkyboxProgram {
+    public uint Program;
+    public int UCamRight = -1;
+    public int UCamUp = -1;
+    public int UCamForward = -1;
+    public int UProj = -1;
+    public int USunDir = -1;
+    public int USkyTop = -1;
+    public int USkyHorizon = -1;
+    public int UGround = -1;
+    public int USkyPbr = -1;
+    public int USunColor = -1;
+}
+
+internal sealed class OwnTex3D {
+    public uint Tex;
+    public nint BitmapPtr;
+    public ulong Serial;
+    public bool Evicted;
+}
+
+internal sealed class TexCacheEntry {
+    public string Key;
+    public nint BitmapPtr;
+    public ulong Serial;
+    public uint Tex;
+    public uint Gen;
+}
