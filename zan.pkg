@@ -3,7 +3,7 @@ namespace_root = "Zan.Game"
 version = "1.0.0"
 description = "Comprehensive 2D/3D real-time game engine, physics, audio, ECS, scene graph, server, and gameplay kits for Zan"
 author = "Zan Team"
-license = "MIT"
+license = "LicenseRef-Zan-MIT-Custom"
 capabilities = ["File", "Native"]
 
 [dependencies]
