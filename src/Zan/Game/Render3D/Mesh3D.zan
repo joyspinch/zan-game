@@ -124,6 +124,7 @@ public class Mesh3D {
 
     public int VertexCount() { return this.vertexCount; }
     public int IndexCount() { return this.Buffer.Count; }
+    internal void SetVertexCount(int count) { this.vertexCount = count; }
 
     // 合并同顶点布局的网格（受 65535 ushort 索引上限保护），用于道具同材质图元合批降 Draw Call。
     public bool AppendFrom(Mesh3D src) {

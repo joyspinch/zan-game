@@ -8,13 +8,13 @@ namespace Zan.Game.Animation;
 // SetBindPose 会标脏绑定缓存；蒙皮矩阵 = 当前世界姿势 × 绑定世界姿势的逆。
 public class Skeleton {
     // 骨骼表（父在子前）。
-    private List<Bone> bones;
+    internal List<Bone> bones;
     // 名字 → 下标。
     private Dictionary<string, int> index;
     // 绑定姿势的世界变换（与骨骼表同序）。
     private List<Transform3D> bindWorlds;
     // 绑定姿势世界变换的逆（蒙皮用；与骨骼表同序）。
-    private List<Transform3D> bindInverses;
+    internal List<Transform3D> bindInverses;
     // 某根骨骼是否由外部资产（如 glTF inverseBindMatrices）显式指定了逆绑定变换。
     private List<bool> explicitBindInv;
     // 世界姿势是否已是最新（姿势写脏时置 false）。
@@ -26,9 +26,15 @@ public class Skeleton {
     public Transform3D RootTransform;
     // 局部姿势脏标记与世界姿势版本号：支持 RotateWorld/TwoBoneIk 按需只更新受影响骨骼链。
     private List<bool> localDirty;
+    private bool allLocalDirty;
+    private bool anySingleLocalDirty;
     private List<uint> worldVer;
     private uint worldEpoch;
     private int[] chainBuf;
+    internal int cachedClipId;
+    internal int cachedClipVer;
+    internal int cachedClipBoneCount;
+    internal AnimationTrack[] cachedClipTracks;
 
     public Skeleton() {
         this.bones = new List<Bone>();
@@ -37,6 +43,8 @@ public class Skeleton {
         this.bindInverses = new List<Transform3D>();
         this.explicitBindInv = new List<bool>();
         this.localDirty = new List<bool>();
+        this.allLocalDirty = true;
+        this.anySingleLocalDirty = true;
         this.worldVer = new List<uint>();
         this.worldEpoch = 1u;
         this.chainBuf = new int[64];
@@ -51,6 +59,7 @@ public class Skeleton {
         for (int i = 0; i < this.bones.Count; i = i + 1) {
             if (this.bones[i].ParentIndex < 0) { this.localDirty[i] = true; }
         }
+        this.anySingleLocalDirty = true;
         this.worldDirty = true;
         this.bindDirty = true;
     }
@@ -67,7 +76,7 @@ public class Skeleton {
     // 按名字取骨骼（没有返回 null）。
     public Bone Find(string name) {
         if (name == null) { return null; }
-        int i;
+        int i = -1;
         if (!this.index.TryGetValue(name, out i)) { return null; }
         return this.bones[i];
     }
@@ -75,7 +84,7 @@ public class Skeleton {
     // 按名字取骨骼下标（没有返回 -1）。
     public int IndexOf(string name) {
         if (name == null) { return -1; }
-        int i;
+        int i = -1;
         if (!this.index.TryGetValue(name, out i)) { return -1; }
         return i;
     }
@@ -97,8 +106,10 @@ public class Skeleton {
         this.bindInverses.Add(Transform3D.Identity);
         this.explicitBindInv.Add(false);
         this.localDirty.Add(true);
+        this.anySingleLocalDirty = true;
         this.worldVer.Add(0u);
         this.index.Add(name, this.bones.Count - 1);
+        this.cachedClipBoneCount = -1;
         this.worldDirty = true;
         this.bindDirty = true;
         return b;
@@ -144,8 +155,8 @@ public class Skeleton {
     public void ResetToBindPose() {
         for (int i = 0; i < this.bones.Count; i = i + 1) {
             this.bones[i].LocalPose = this.bones[i].BindPose;
-            this.localDirty[i] = true;
         }
+        this.allLocalDirty = true;
         this.worldDirty = true;
     }
 
@@ -154,24 +165,26 @@ public class Skeleton {
         Bone b = this.RequireBone(boneIndex);
         b.LocalPose = pose;
         this.localDirty[boneIndex] = true;
+        this.anySingleLocalDirty = true;
         this.worldDirty = true;
     }
 
-    // 内部批量标脏（供 AnimationClip.ApplyTo 等批量写 LocalPose 后调用）。
+    // 内部 O(1) 批量标脏（供 AnimationClip.ApplyTo 等批量写 LocalPose 后调用）。
     internal void MarkAllWorldDirty() {
-        for (int i = 0; i < this.localDirty.Count; i = i + 1) {
-            this.localDirty[i] = true;
-        }
+        this.allLocalDirty = true;
         this.worldDirty = true;
     }
 
     // 内部批量标净（供 LayeredAnimator3D.CommitToSkeleton 同步写完 LocalPose 与 WorldPose 后调用）。
     internal void MarkAllWorldClean() {
         uint ver = this.NextWorldEpoch();
-        for (int i = 0; i < this.localDirty.Count; i = i + 1) {
-            this.localDirty[i] = false;
+        int n = this.localDirty.Count;
+        for (int i = 0; i < n; i = i + 1) {
+            if (this.anySingleLocalDirty) { this.localDirty[i] = false; }
             this.worldVer[i] = ver;
         }
+        this.allLocalDirty = false;
+        this.anySingleLocalDirty = false;
         this.worldDirty = false;
     }
 
@@ -182,6 +195,8 @@ public class Skeleton {
                 this.worldVer[i] = 0u;
                 this.localDirty[i] = true;
             }
+            this.allLocalDirty = true;
+            this.anySingleLocalDirty = true;
             this.worldDirty = true;
         }
         this.worldEpoch = this.worldEpoch + 1u;
@@ -192,6 +207,11 @@ public class Skeleton {
     private void EnsureBoneWorld(int boneIndex) {
         if (!this.worldDirty) { return; }
         int n = this.bones.Count;
+        if (this.allLocalDirty) {
+            for (int i = 0; i < n; i = i + 1) { this.localDirty[i] = true; }
+            this.allLocalDirty = false;
+            this.anySingleLocalDirty = true;
+        }
         if (this.chainBuf.Length < n) { this.chainBuf = new int[n]; }
         int len = 0;
         int cur = boneIndex;
@@ -226,17 +246,20 @@ public class Skeleton {
     public void ComputeWorldPoses() {
         if (!this.worldDirty) { return; }
         uint baseVer = this.NextWorldEpoch();
-        for (int i = 0; i < this.bones.Count; i = i + 1) {
+        int n = this.bones.Count;
+        bool clearSingle = this.anySingleLocalDirty;
+        Transform3D rootXf = this.RootTransform;
+        for (int i = 0; i < n; i = i + 1) {
             Bone b = this.bones[i];
-            if (b.ParentIndex < 0) {
-                b.WorldPose = Transform3D.Compose(this.RootTransform, b.LocalPose);
-            } else {
-                Bone parent = this.bones[b.ParentIndex];
-                b.WorldPose = Transform3D.Compose(parent.WorldPose, b.LocalPose);
-            }
-            this.localDirty[i] = false;
+            int par = b.ParentIndex;
+            b.WorldPose = par < 0
+                ? Transform3D.Compose(rootXf, b.LocalPose)
+                : Transform3D.Compose(this.bones[par].WorldPose, b.LocalPose);
+            if (clearSingle) { this.localDirty[i] = false; }
             this.worldVer[i] = baseVer;
         }
+        this.allLocalDirty = false;
+        this.anySingleLocalDirty = false;
         this.worldDirty = false;
     }
 
@@ -262,6 +285,7 @@ public class Skeleton {
         }
         b.LocalPose = Transform3D.LocalFromWorld(parentWorld, worldPose);
         this.localDirty[boneIndex] = true;
+        this.anySingleLocalDirty = true;
         this.worldDirty = true;
     }
 
@@ -285,6 +309,17 @@ public class Skeleton {
     // 兼容名：语义与 RefreshBind 相同。
     public void CacheBindInv() {
         this.RefreshBind();
+    }
+
+    // 批量蒙皮前置同步：一次性刷新绑定逆矩阵与整棵骨架世界姿势。
+    public void PrepareSkinning() {
+        if (this.bindDirty) { this.RefreshBind(); }
+        if (this.worldDirty) { this.ComputeWorldPoses(); }
+    }
+
+    // 已调用 PrepareSkinning 后的零重复检查单骨蒙皮矩阵提取。
+    public Transform3D SkinMatrixPrepared(int boneIndex) {
+        return Transform3D.Compose(this.bones[boneIndex].WorldPose, this.bindInverses[boneIndex]);
     }
 
     // 蒙皮矩阵：骨骼当前世界姿势 × 绑定姿势的逆。

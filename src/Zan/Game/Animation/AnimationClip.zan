@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 
 namespace Zan.Game.Animation;
 
@@ -18,25 +19,26 @@ namespace Zan.Game.Animation;
 //
 // **并发**：非线程安全。
 public class AnimationClip {
+    private static int nextClipId;
+
     // 片段名。
     public string Name;
     // 片段时长（秒）。
     public float Duration;
 
+    private int clipId;
+    private int trackVersion;
     private Dictionary<string, AnimationTrack> tracks;
     // 轨道名（保序，便于稳定遍历与调试）。
     private List<string> order;
-    private Skeleton cachedSkeleton;
-    private int cachedBoneCount;
-    private AnimationTrack[] cachedMap;
-    private bool tracksDirty;
 
     public AnimationClip(string name, float duration) {
         this.Name = name != null ? name : "";
         this.Duration = duration;
+        this.clipId = Atomic.FetchAdd(ref AnimationClip.nextClipId, 1, MemoryOrder.Relaxed) + 1;
+        this.trackVersion = 1;
         this.tracks = new Dictionary<string, AnimationTrack>();
         this.order = new List<string>();
-        this.tracksDirty = true;
     }
 
     // 轨道数量。
@@ -45,7 +47,7 @@ public class AnimationClip {
     // 取轨道（没有返回 null）。
     public AnimationTrack Track(string boneName) {
         if (boneName == null) { return null; }
-        AnimationTrack t;
+        AnimationTrack t = null;
         if (!this.tracks.TryGetValue(boneName, out t)) { return null; }
         return t;
     }
@@ -60,7 +62,7 @@ public class AnimationClip {
         AnimationTrack t = new AnimationTrack(boneName);
         this.tracks.Add(boneName, t);
         this.order.Add(boneName);
-        this.tracksDirty = true;
+        this.trackVersion = this.trackVersion + 1;
         return t;
     }
 
@@ -93,25 +95,27 @@ public class AnimationClip {
     }
 
     private AnimationTrack[] EnsureSkeletonMap(Skeleton skeleton) {
-        int count = skeleton.Count();
-        if (!this.tracksDirty && this.cachedSkeleton == skeleton
-            && this.cachedBoneCount == count && this.cachedMap != null) {
-            return this.cachedMap;
+        List<Bone> bones = skeleton.bones;
+        int count = bones.Count;
+        if (skeleton.cachedClipId == this.clipId && skeleton.cachedClipVer == this.trackVersion
+            && skeleton.cachedClipBoneCount == count && skeleton.cachedClipTracks != null) {
+            return skeleton.cachedClipTracks;
         }
-        AnimationTrack[] map = (this.cachedMap != null && this.cachedMap.Length == count)
-            ? this.cachedMap
+        AnimationTrack[] map = (skeleton.cachedClipTracks != null && skeleton.cachedClipTracks.Length == count)
+            ? skeleton.cachedClipTracks
             : new AnimationTrack[count];
         for (int i = 0; i < count; i = i + 1) {
-            Bone b = skeleton.At(i);
-            if (b == null) {
-                throw new AnimationException("bone index out of range: " + i.ToString());
+            Bone b = bones[i];
+            AnimationTrack trk = null;
+            if (b != null && b.Name != null) {
+                this.tracks.TryGetValue(b.Name, out trk);
             }
-            map[i] = this.Track(b.Name);
+            map[i] = trk;
         }
-        this.cachedSkeleton = skeleton;
-        this.cachedBoneCount = count;
-        this.cachedMap = map;
-        this.tracksDirty = false;
+        skeleton.cachedClipId = this.clipId;
+        skeleton.cachedClipVer = this.trackVersion;
+        skeleton.cachedClipBoneCount = count;
+        skeleton.cachedClipTracks = map;
         return map;
     }
 
@@ -123,40 +127,35 @@ public class AnimationClip {
         if (skeleton == null) {
             throw new AnimationException("skeleton must not be null");
         }
-        int count = skeleton.Count();
+        List<Bone> bones = skeleton.bones;
+        int count = bones.Count;
         if (poses == null || poses.Count() != count) {
             throw new AnimationException(
                 "pose buffer size must match bone count: expected " + count.ToString());
         }
         AnimationTrack[] map = this.EnsureSkeletonMap(skeleton);
         for (int i = 0; i < count; i = i + 1) {
-            Bone b = skeleton.At(i);
-            if (b == null) { continue; }
+            Bone b = bones[i];
             AnimationTrack t = map[i];
-            Transform3D pose;
-            if (t == null) {
-                pose = b.BindPose;
-            } else {
-                pose = t.Sample(time, b.BindPose);
-            }
+            Transform3D pose = (t == null) ? b.BindPose : t.Sample(time, b.BindPose);
             poses.Set(i, pose);
         }
     }
 
-    // 把采样结果写进骨架（便捷方法，直接写入局部姿势与缓存映射，免除二次扫描）。
+    // 把采样结果写进骨架（便捷方法，直接写入局部姿势与每实例骨架缓存映射，多实例共享同一 Clip 时零字典查找）。
     public void ApplyTo(Skeleton skeleton, float time, PoseBuffer poses) {
         if (skeleton == null) {
             throw new AnimationException("skeleton must not be null");
         }
-        int count = skeleton.Count();
+        List<Bone> bones = skeleton.bones;
+        int count = bones.Count;
         if (poses == null || poses.Count() != count) {
             throw new AnimationException(
                 "pose buffer size must match bone count: expected " + count.ToString());
         }
         AnimationTrack[] map = this.EnsureSkeletonMap(skeleton);
         for (int i = 0; i < count; i = i + 1) {
-            Bone b = skeleton.At(i);
-            if (b == null) { continue; }
+            Bone b = bones[i];
             AnimationTrack t = map[i];
             Transform3D pose = (t == null) ? b.BindPose : t.Sample(time, b.BindPose);
             poses.Set(i, pose);

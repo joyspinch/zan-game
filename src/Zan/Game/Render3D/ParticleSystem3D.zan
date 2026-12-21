@@ -1,14 +1,17 @@
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 
 namespace Zan.Game.Render3D;
 
-// 3D 广告牌粒子系统：固定容量对象池复用、确定性 LCG 散射、步进模拟与面向相机的广告牌网格构建。
+// 3D 广告牌粒子系统：扁平连续 SoA 数组布局、确定性 LCG 散射、步进模拟与单次预分配广告牌网格构建。
 public class ParticleSystem3D {
+    private const int ParticleStride = 9;
     public ParticleEmitterConfig3D Config;
     public Vector3 Origin;
-    private List<BillboardParticle3D> pool;
+    private int capacity;
+    private int activeCount;
+    private byte[] alive;
+    private float[] data;
     private float emitAccumulator;
     private int rngState;
     private int freeCursor;
@@ -19,23 +22,20 @@ public class ParticleSystem3D {
         this.Origin = new Vector3(0.0f, 0.0f, 0.0f);
         this.emitAccumulator = 0.0f;
         this.rngState = seed != 0 ? seed : 1337;
-        this.pool = new List<BillboardParticle3D>();
         int cap = this.Config.MaxParticles > 0 ? this.Config.MaxParticles : 32;
-        for (int i = 0; i < cap; i = i + 1) {
-            this.pool.Add(new BillboardParticle3D());
-        }
+        this.capacity = cap;
+        this.activeCount = 0;
+        this.freeCursor = 0;
+        this.alive = new byte[cap];
+        this.data = new float[cap * ParticleStride];
     }
 
     public int PoolCapacity() {
-        return this.pool.Count;
+        return this.capacity;
     }
 
     public int ActiveCount() {
-        int c = 0;
-        for (int i = 0; i < this.pool.Count; i = i + 1) {
-            if (this.pool[i].Alive) { c = c + 1; }
-        }
-        return c;
+        return this.activeCount;
     }
 
     private float NextSignedUnit() {
@@ -46,23 +46,32 @@ public class ParticleSystem3D {
     }
 
     public bool EmitOne() {
-        int cap = this.pool.Count;
+        int cap = this.capacity;
+        if (this.activeCount >= cap) { return false; }
+        byte[] al = this.alive;
+        float[] d = this.data;
+        int cur = this.freeCursor;
         for (int offset = 0; offset < cap; offset = offset + 1) {
-            int slot = this.freeCursor + offset;
+            int slot = cur + offset;
             if (slot >= cap) { slot = slot - cap; }
-            BillboardParticle3D p = this.pool[slot];
-            if (!p.Alive) {
+            if (al[slot] == 0) {
                 float sx = this.NextSignedUnit() * this.Config.SpreadRadius;
                 float sz = this.NextSignedUnit() * this.Config.SpreadRadius;
-                p.Alive = true;
-                p.Position = this.Origin;
-                p.Velocity = new Vector3(sx * this.Config.InitialSpeed, this.Config.InitialSpeed, sz * this.Config.InitialSpeed);
-                p.Age = 0.0f;
-                p.Lifetime = this.Config.LifetimeSec > 0.01f ? this.Config.LifetimeSec : 0.5f;
-                p.Size = this.Config.StartSize;
-                p.Alpha = 1.0f;
-                this.freeCursor = slot + 1;
-                if (this.freeCursor >= cap) { this.freeCursor = 0; }
+                float speed = this.Config.InitialSpeed;
+                al[slot] = 1;
+                int o = slot * ParticleStride;
+                d[o] = this.Origin.X;
+                d[o + 1] = this.Origin.Y;
+                d[o + 2] = this.Origin.Z;
+                d[o + 3] = sx * speed;
+                d[o + 4] = speed;
+                d[o + 5] = sz * speed;
+                d[o + 6] = 0.0f;
+                d[o + 7] = this.Config.LifetimeSec > 0.01f ? this.Config.LifetimeSec : 0.5f;
+                d[o + 8] = this.Config.StartSize;
+                this.activeCount = this.activeCount + 1;
+                int next = slot + 1;
+                this.freeCursor = next >= cap ? 0 : next;
                 return true;
             }
         }
@@ -73,6 +82,7 @@ public class ParticleSystem3D {
         int emitted = 0;
         for (int i = 0; i < count; i = i + 1) {
             if (this.EmitOne()) { emitted = emitted + 1; }
+            else if (this.activeCount >= this.capacity) { break; }
         }
         return emitted;
     }
@@ -86,30 +96,41 @@ public class ParticleSystem3D {
                 if (!this.EmitOne()) { break; }
             }
         }
+        if (this.activeCount <= 0) { return; }
         float damp = 1.0f - this.Config.Drag * dt;
         if (damp < 0.0f) { damp = 0.0f; }
+        float gravY = this.Config.GravityY * dt;
+        float startSize = this.Config.StartSize;
+        float sizeDelta = this.Config.EndSize - startSize;
 
-        for (int i = 0; i < this.pool.Count; i = i + 1) {
-            BillboardParticle3D p = this.pool[i];
-            if (!p.Alive) { continue; }
-            p.Age = p.Age + dt;
-            if (p.Age >= p.Lifetime) {
-                p.Alive = false;
-                p.Alpha = 0.0f;
+        byte[] al = this.alive;
+        float[] d = this.data;
+        int cap = this.capacity;
+        int act = this.activeCount;
+        for (int i = 0; i < cap; i = i + 1) {
+            if (al[i] == 0) { continue; }
+            int o = i * ParticleStride;
+            float age = d[o + 6] + dt;
+            float life = d[o + 7];
+            if (age >= life) {
+                al[i] = 0;
+                act = act - 1;
                 continue;
             }
-            float vx = p.Velocity.X * damp;
-            float vy = (p.Velocity.Y + this.Config.GravityY * dt) * damp;
-            float vz = p.Velocity.Z * damp;
-            p.Velocity = new Vector3(vx, vy, vz);
-            p.Position = new Vector3(
-                p.Position.X + vx * dt,
-                p.Position.Y + vy * dt,
-                p.Position.Z + vz * dt);
-            float t = p.Age / p.Lifetime;
-            p.Size = this.Config.StartSize + (this.Config.EndSize - this.Config.StartSize) * t;
-            p.Alpha = 1.0f - t;
+            d[o + 6] = age;
+            float vx = d[o + 3] * damp;
+            float vy = (d[o + 4] + gravY) * damp;
+            float vz = d[o + 5] * damp;
+            d[o + 3] = vx;
+            d[o + 4] = vy;
+            d[o + 5] = vz;
+            d[o] = d[o] + vx * dt;
+            d[o + 1] = d[o + 1] + vy * dt;
+            d[o + 2] = d[o + 2] + vz * dt;
+            float t = age / life;
+            d[o + 8] = startSize + sizeDelta * t;
         }
+        this.activeCount = act;
     }
 
     // 面向相机基向量构建所有存活粒子的广告牌动态 Mesh3D（每粒子 4 顶点 2 三角形）。
@@ -122,29 +143,65 @@ public class ParticleSystem3D {
     public void BuildBillboardMeshInto(Vector3 camRight, Vector3 camUp, Vector3 camForward, Mesh3D mesh) {
         if (mesh == null) { return; }
         mesh.Reset();
+        int emitCount = this.activeCount;
+        if (emitCount <= 0) { return; }
+        if (emitCount > 16383) { emitCount = 16383; }
+
+        int vo = mesh.Buffer.Reserve(emitCount * 32);
+        int io = mesh.Buffer.ReserveIndices(emitCount * 6);
+        mesh.SetVertexCount(emitCount * 4);
+        float[] verts = mesh.Buffer.Vertices;
+        ushort[] indices = mesh.Buffer.Indices;
+
         float nx = -camForward.X;
         float ny = -camForward.Y;
         float nz = -camForward.Z;
+        float crx = camRight.X;
+        float cry = camRight.Y;
+        float crz = camRight.Z;
+        float cux = camUp.X;
+        float cuy = camUp.Y;
+        float cuz = camUp.Z;
+
+        byte[] al = this.alive;
+        float[] d = this.data;
+        int cap = this.capacity;
         int baseIdx = 0;
-        for (int i = 0; i < this.pool.Count; i = i + 1) {
-            BillboardParticle3D p = this.pool[i];
-            if (!p.Alive) { continue; }
-            if (baseIdx + 4 > 65535) { break; }
-            float half = p.Size * 0.5f;
-            float rx = camRight.X * half;
-            float ry = camRight.Y * half;
-            float rz = camRight.Z * half;
-            float ux = camUp.X * half;
-            float uy = camUp.Y * half;
-            float uz = camUp.Z * half;
-            Vector3 c = p.Position;
-            mesh.Vertex(c.X - rx - ux, c.Y - ry - uy, c.Z - rz - uz, nx, ny, nz, 0.0f, 1.0f);
-            mesh.Vertex(c.X + rx - ux, c.Y + ry - uy, c.Z + rz - uz, nx, ny, nz, 1.0f, 1.0f);
-            mesh.Vertex(c.X + rx + ux, c.Y + ry + uy, c.Z + rz + uz, nx, ny, nz, 1.0f, 0.0f);
-            mesh.Vertex(c.X - rx + ux, c.Y - ry + uy, c.Z - rz + uz, nx, ny, nz, 0.0f, 0.0f);
-            mesh.Triangle(baseIdx + 0, baseIdx + 1, baseIdx + 2);
-            mesh.Triangle(baseIdx + 0, baseIdx + 2, baseIdx + 3);
+        int written = 0;
+        for (int i = 0; i < cap; i = i + 1) {
+            if (al[i] == 0) { continue; }
+            if (written >= emitCount) { break; }
+            int o = i * ParticleStride;
+            float half = d[o + 8] * 0.5f;
+            float rx = crx * half;
+            float ry = cry * half;
+            float rz = crz * half;
+            float ux = cux * half;
+            float uy = cuy * half;
+            float uz = cuz * half;
+            float cx = d[o];
+            float cy = d[o + 1];
+            float cz = d[o + 2];
+
+            verts[vo] = cx - rx - ux; verts[vo + 1] = cy - ry - uy; verts[vo + 2] = cz - rz - uz;
+            verts[vo + 3] = nx; verts[vo + 4] = ny; verts[vo + 5] = nz; verts[vo + 6] = 0.0f; verts[vo + 7] = 1.0f;
+            verts[vo + 8] = cx + rx - ux; verts[vo + 9] = cy + ry - uy; verts[vo + 10] = cz + rz - uz;
+            verts[vo + 11] = nx; verts[vo + 12] = ny; verts[vo + 13] = nz; verts[vo + 14] = 1.0f; verts[vo + 15] = 1.0f;
+            verts[vo + 16] = cx + rx + ux; verts[vo + 17] = cy + ry + uy; verts[vo + 18] = cz + rz + uz;
+            verts[vo + 19] = nx; verts[vo + 20] = ny; verts[vo + 21] = nz; verts[vo + 22] = 1.0f; verts[vo + 23] = 0.0f;
+            verts[vo + 24] = cx - rx + ux; verts[vo + 25] = cy - ry + uy; verts[vo + 26] = cz - rz + uz;
+            verts[vo + 27] = nx; verts[vo + 28] = ny; verts[vo + 29] = nz; verts[vo + 30] = 0.0f; verts[vo + 31] = 0.0f;
+            vo = vo + 32;
+
+            ushort b0 = (ushort)baseIdx;
+            ushort b1 = (ushort)(baseIdx + 1);
+            ushort b2 = (ushort)(baseIdx + 2);
+            ushort b3 = (ushort)(baseIdx + 3);
+            indices[io] = b0; indices[io + 1] = b1; indices[io + 2] = b2;
+            indices[io + 3] = b0; indices[io + 4] = b2; indices[io + 5] = b3;
+            io = io + 6;
             baseIdx = baseIdx + 4;
+            written = written + 1;
         }
     }
 }

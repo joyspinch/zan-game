@@ -83,22 +83,31 @@ public class AnimationTrack {
         this.scaleValues.Add(value);
     }
 
-    // 采样：某条通道没有关键帧时用 fallback 的对应分量兜底。
+    // 采样：某条通道没有关键帧时用 fallback 的对应分量兜底（单关键帧直取首值，跳过查找与插值）。
     public Transform3D Sample(float time, Transform3D fallback) {
         Vector3 position = fallback.Position;
-        if (this.positionTimes.Count > 0) {
+        int pCount = this.positionTimes.Count;
+        if (pCount == 1) {
+            position = this.positionValues[0];
+        } else if (pCount > 1) {
             int idx = AnimationTrack.FindKeyframeIndex(this.positionTimes, time, this.lastPosIdx);
             this.lastPosIdx = idx;
             position = SampleVector3At(this.positionTimes, this.positionValues, time, idx);
         }
         Quaternion rotation = fallback.Rotation;
-        if (this.rotationTimes.Count > 0) {
+        int rCount = this.rotationTimes.Count;
+        if (rCount == 1) {
+            rotation = this.rotationValues[0];
+        } else if (rCount > 1) {
             int idx = AnimationTrack.FindKeyframeIndex(this.rotationTimes, time, this.lastRotIdx);
             this.lastRotIdx = idx;
             rotation = SampleQuaternionAt(this.rotationTimes, this.rotationValues, time, idx);
         }
         Vector3 scale = fallback.Scale;
-        if (this.scaleTimes.Count > 0) {
+        int sCount = this.scaleTimes.Count;
+        if (sCount == 1) {
+            scale = this.scaleValues[0];
+        } else if (sCount > 1) {
             int idx = AnimationTrack.FindKeyframeIndex(this.scaleTimes, time, this.lastScaleIdx);
             this.lastScaleIdx = idx;
             scale = SampleVector3At(this.scaleTimes, this.scaleValues, time, idx);

@@ -134,9 +134,9 @@ public class SkinnedMesh3D {
         if (count > 64) { count = 64; }
         int maxCount = outMats.Length / 16;
         if (count > maxCount) { count = maxCount; }
-        skeleton.ComputeWorldPoses();
+        skeleton.PrepareSkinning();
         for (int i = 0; i < count; i = i + 1) {
-            Transform3D skin = skeleton.SkinMatrix(i);
+            Transform3D skin = skeleton.SkinMatrixPrepared(i);
             SkinnedMesh3D.WriteTransformColumnMajor(skin, outMats, i * 16);
         }
         return count;
