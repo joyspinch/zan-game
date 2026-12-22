@@ -20,7 +20,7 @@ internal sealed class VkPlanMeshEntry {
     public int IndexCount;
 }
 
-public sealed class VulkanPlanRenderer3D {
+internal sealed class VulkanPlanRenderer3D {
     private const int FastMeshCap = 4096;
 
     private VulkanDevice3D device;

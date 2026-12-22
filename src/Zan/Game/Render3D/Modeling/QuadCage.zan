@@ -6,7 +6,7 @@ using Zan.Game.Render3D;
 namespace Zan.Game.Render3D.Modeling;
 
 // Reuse point indices across faces and list each face counterclockwise from outside.
-public sealed class QuadCage {
+internal sealed class QuadCage {
     private const int MaxVertices = 65535;
     private List<Vector4> _points = new List<Vector4>();
     private List<int> _corners = new List<int>();
