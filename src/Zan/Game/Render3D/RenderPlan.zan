@@ -1212,18 +1212,6 @@ public class RenderPlan {
     internal bool HasAnySkinnedOrTransparentSpecialForPrePass() { return this.frameHasSkinned || this.frameHasCutoutOrWind; }
 
     // 已排序绘制项列表（惰性物化：仅外部显式读取时构造，Renderer3D 热路径直接读 PoolItems + OrderedIndices 免 ARC 开销）。
-    internal List<RenderItem> OrderedItems() {
-        if (this.orderedListDirty) {
-            this.ordered.Clear();
-            int n = this.itemCount;
-            int[] ord = this.orderedIdx;
-            for (int i = 0; i < n; i = i + 1) {
-                this.ordered.Add(this.pool[ord[i]]);
-            }
-            this.orderedListDirty = false;
-        }
-        return this.ordered;
-    }
 
     // 取第 i 个绘制项（越界返回 null）。
     public RenderItem ItemAt(int index) {

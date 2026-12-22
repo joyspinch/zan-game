@@ -350,17 +350,6 @@ public class Collision {
         return overlap >= -margin;
     }
 
-    private static bool TestBoxAxis(BoxShape a, Vec3 posA, Quat rotA,
-                                    BoxShape b, Vec3 posB, Quat rotB,
-                                    Vec3 centerDelta, Vec3 axis, double margin,
-                                    out Vec3 oriented, out double overlap) {
-        oriented = Vec3.Dot(axis, centerDelta) < 0.0 ? axis * -1.0 : axis;
-        double minA; double maxA; double minB; double maxB;
-        Collision.ProjectBox(a, posA, rotA, oriented, out minA, out maxA);
-        Collision.ProjectBox(b, posB, rotB, oriented, out minB, out maxB);
-        overlap = (maxA < maxB ? maxA : maxB) - (minA > minB ? minA : minB);
-        return overlap >= -margin;
-    }
 
     // 盒在轴 axis 上的投影区间。
     static void ProjectBox(BoxShape box, Vec3 center, Quat rot, Vec3 axis,
