@@ -31,9 +31,7 @@ public static class AnimMath {
 
     // 钳到 [lo, hi]。
     public static float Clamp(float v, float lo, float hi) {
-        if (v < lo) { return lo; }
-        if (v > hi) { return hi; }
-        return v;
+        return DetMath.Clamp(v, lo, hi);
     }
 
     // 钳到 [0, 1]。

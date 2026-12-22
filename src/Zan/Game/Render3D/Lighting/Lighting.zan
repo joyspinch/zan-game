@@ -29,7 +29,7 @@ public class Lighting {
 
         Vector3 n = Vector3.Normalize(normal);
         Vector3 view = Vector3.Normalize(Vector3.Subtract(cameraPos, worldPos));
-        float metallic = Clamp01(mat.Metallic);
+        float metallic = DetMath.Clamp(mat.Metallic, 0.0f, 1.0f);
         float shininess = Shininess(mat.Roughness);
 
         float diffRed = 0.0f;
@@ -78,7 +78,7 @@ public class Lighting {
 
                 Vector3 l = Vector3.Normalize(toLight);
                 float lam = Vector3.Dot(n, l) * 0.5f + 0.5f;
-                lam = Clamp01(lam);
+                lam = DetMath.Clamp(lam, 0.0f, 1.0f);
                 float energy = lt.Intensity * atten;
                 float kd = (1.0f - metallic) * lam;
                 diffRed = diffRed + lt.Red * energy * kd;
@@ -122,7 +122,7 @@ public class Lighting {
 
     // 粗糙度 → Blinn-Phong 指数（越光滑指数越大）。
     public static float Shininess(float roughness) {
-        float r = Clamp01(roughness);
+        float r = DetMath.Clamp(roughness, 0.0f, 1.0f);
         if (r < 0.05f) { r = 0.05f; }
         float s = 2.0f / (r * r * r * r) - 2.0f;
         if (s < 1.0f) { return 1.0f; }
@@ -130,9 +130,4 @@ public class Lighting {
         return s;
     }
 
-    private static float Clamp01(float value) {
-        if (value < 0.0f) { return 0.0f; }
-        if (value > 1.0f) { return 1.0f; }
-        return value;
-    }
 }

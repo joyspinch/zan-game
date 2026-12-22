@@ -266,9 +266,9 @@ public class PostProcess {
             b = AcesCurve(b);
         }
 
-        outRed = Clamp01(r);
-        outGreen = Clamp01(g);
-        outBlue = Clamp01(b);
+        outRed = DetMath.Clamp(r, 0.0f, 1.0f);
+        outGreen = DetMath.Clamp(g, 0.0f, 1.0f);
+        outBlue = DetMath.Clamp(b, 0.0f, 1.0f);
     }
 
     private static float AcesCurve(float x) {
@@ -330,9 +330,4 @@ public class PostProcess {
             || this.GodRaysStrength > 0.0005f;
     }
 
-    private static float Clamp01(float value) {
-        if (value < 0.0f) { return 0.0f; }
-        if (value > 1.0f) { return 1.0f; }
-        return value;
-    }
 }
