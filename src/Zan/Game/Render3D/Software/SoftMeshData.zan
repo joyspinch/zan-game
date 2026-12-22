@@ -5,7 +5,7 @@ using Zan.Game.Render3D;
 namespace Zan.Game.Render3D.Software;
 
 // Mesh3D 的 CPU 副本（原生内存交错顶点 + 32 位索引），供软光栅直接遍历。
-internal sealed class SoftMeshData {
+internal sealed class SoftMeshData : IDisposable {
     public nint Verts;
     public int VertexCount;
     public int Stride;

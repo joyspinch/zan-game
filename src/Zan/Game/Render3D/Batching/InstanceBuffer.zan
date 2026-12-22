@@ -6,7 +6,7 @@ namespace Zan.Game.Render3D;
 
 // 实例缓冲：每实例 20 float = 列主序 Model 矩阵 16 + 线性 tint RGBA 4，
 // 直接喂 Canvas.DrawMesh3DBatchLit / ShadowDrawBatch。单位立方体（-1..1）用 Box/BoxYaw 摆放。
-public class InstanceBuffer {
+public class InstanceBuffer : IDisposable {
     internal const int MaxInstances = 2147483647 / 80;
     public nint Ptr;
     public int Count;
@@ -18,6 +18,7 @@ public class InstanceBuffer {
         if (capacity > MaxInstances) { throw new ArgumentOutOfRangeException("InstanceBuffer capacity"); }
         this.Capacity = capacity < 1 ? 1 : capacity;
         this.Ptr = NativeMemory.Alloc(this.Capacity * 80);
+        if (this.Ptr == 0) { throw new InvalidOperationException("Out of native memory: InstanceBuffer"); }
         this.Count = 0;
     }
 
@@ -70,6 +71,7 @@ public class InstanceBuffer {
         if (this.Count >= MaxInstances) { throw new ArgumentOutOfRangeException("InstanceBuffer capacity"); }
         if (nc > MaxInstances) { nc = MaxInstances; }
         nint np = NativeMemory.Alloc(nc * 80);
+        if (np == 0) { throw new InvalidOperationException("Out of native memory: InstanceBuffer.Grow"); }
         if (this.Ptr != 0 && this.Count > 0) {
             NativeMemory.Copy(np, this.Ptr, this.Count * 80);
         }
@@ -81,8 +83,10 @@ public class InstanceBuffer {
     public void TrimTo(int cap) {
         int nc = cap < 1 ? 1 : cap;
         if (this.Capacity <= nc) { this.Clear(); return; }
+        nint np = NativeMemory.Alloc(nc * 80);
+        if (np == 0) { throw new InvalidOperationException("Out of native memory: InstanceBuffer.TrimTo"); }
         if (this.Ptr != 0) { NativeMemory.Free(this.Ptr); }
-        this.Ptr = NativeMemory.Alloc(nc * 80);
+        this.Ptr = np;
         this.Capacity = nc;
         this.Clear();
     }

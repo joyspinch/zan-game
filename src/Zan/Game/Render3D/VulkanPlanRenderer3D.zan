@@ -112,46 +112,57 @@ internal sealed class VulkanPlanRenderer3D {
         long iBytes = (long)iCount * 4L;
         nint pV = NativeMemory.Alloc(vBytes);
         nint pI = NativeMemory.Alloc(iBytes);
-
-        for (int v = 0; v < vCount; v = v + 1) {
-            int sb = v * srcStride;
-            long db = (long)v * 12L;
-            NativeMemory.At<float>(pV, db + 0L) = srcV[sb + 0];
-            NativeMemory.At<float>(pV, db + 1L) = srcV[sb + 1];
-            NativeMemory.At<float>(pV, db + 2L) = srcV[sb + 2];
-            NativeMemory.At<float>(pV, db + 3L) = srcV[sb + 3];
-            NativeMemory.At<float>(pV, db + 4L) = srcV[sb + 4];
-            NativeMemory.At<float>(pV, db + 5L) = srcV[sb + 5];
-            NativeMemory.At<float>(pV, db + 6L) = srcV[sb + 6];
-            NativeMemory.At<float>(pV, db + 7L) = srcV[sb + 7];
-            if (colored) {
-                NativeMemory.At<float>(pV, db + 8L) = srcV[sb + 8];
-                NativeMemory.At<float>(pV, db + 9L) = srcV[sb + 9];
-                NativeMemory.At<float>(pV, db + 10L) = srcV[sb + 10];
-                NativeMemory.At<float>(pV, db + 11L) = srcV[sb + 11];
-            } else {
-                NativeMemory.At<float>(pV, db + 8L) = 1.0f;
-                NativeMemory.At<float>(pV, db + 9L) = 1.0f;
-                NativeMemory.At<float>(pV, db + 10L) = 1.0f;
-                NativeMemory.At<float>(pV, db + 11L) = 1.0f;
-            }
-        }
-        for (int i = 0; i < iCount; i = i + 1) {
-            NativeMemory.At<uint>(pI, (long)i) = (uint)srcI[i];
-        }
-
-        long vb = this.device.CreateGeometryBuffer(vBytes, false, true);
-        long ib = this.device.CreateGeometryBuffer(iBytes, true, true);
-        bool ok = vb != 0L && ib != 0L
-            && this.device.UploadBuffer(vb, pV, vBytes, 0L)
-            && this.device.UploadBuffer(ib, pI, iBytes, 0L);
-        NativeMemory.Free(pI);
-        NativeMemory.Free(pV);
-        if (!ok) {
-            if (vb != 0L) { this.device.DestroyBuffer(vb); }
-            if (ib != 0L) { this.device.DestroyBuffer(ib); }
+        if (pV == (nint)0 || pI == (nint)0) {
+            if (pI != (nint)0) { NativeMemory.Free(pI); }
+            if (pV != (nint)0) { NativeMemory.Free(pV); }
             return false;
         }
+
+        long vb = 0L;
+        long ib = 0L;
+        bool ok = false;
+        try {
+            for (int v = 0; v < vCount; v = v + 1) {
+                int sb = v * srcStride;
+                long db = (long)v * 12L;
+                NativeMemory.At<float>(pV, db + 0L) = srcV[sb + 0];
+                NativeMemory.At<float>(pV, db + 1L) = srcV[sb + 1];
+                NativeMemory.At<float>(pV, db + 2L) = srcV[sb + 2];
+                NativeMemory.At<float>(pV, db + 3L) = srcV[sb + 3];
+                NativeMemory.At<float>(pV, db + 4L) = srcV[sb + 4];
+                NativeMemory.At<float>(pV, db + 5L) = srcV[sb + 5];
+                NativeMemory.At<float>(pV, db + 6L) = srcV[sb + 6];
+                NativeMemory.At<float>(pV, db + 7L) = srcV[sb + 7];
+                if (colored) {
+                    NativeMemory.At<float>(pV, db + 8L) = srcV[sb + 8];
+                    NativeMemory.At<float>(pV, db + 9L) = srcV[sb + 9];
+                    NativeMemory.At<float>(pV, db + 10L) = srcV[sb + 10];
+                    NativeMemory.At<float>(pV, db + 11L) = srcV[sb + 11];
+                } else {
+                    NativeMemory.At<float>(pV, db + 8L) = 1.0f;
+                    NativeMemory.At<float>(pV, db + 9L) = 1.0f;
+                    NativeMemory.At<float>(pV, db + 10L) = 1.0f;
+                    NativeMemory.At<float>(pV, db + 11L) = 1.0f;
+                }
+            }
+            for (int i = 0; i < iCount; i = i + 1) {
+                NativeMemory.At<uint>(pI, (long)i) = (uint)srcI[i];
+            }
+
+            vb = this.device.CreateGeometryBuffer(vBytes, false, true);
+            ib = this.device.CreateGeometryBuffer(iBytes, true, true);
+            ok = vb != 0L && ib != 0L
+                && this.device.UploadBuffer(vb, pV, vBytes, 0L)
+                && this.device.UploadBuffer(ib, pI, iBytes, 0L);
+        } finally {
+            NativeMemory.Free(pI);
+            NativeMemory.Free(pV);
+            if (!ok) {
+                if (vb != 0L) { this.device.DestroyBuffer(vb); }
+                if (ib != 0L) { this.device.DestroyBuffer(ib); }
+            }
+        }
+        if (!ok) { return false; }
 
         VkPlanMeshEntry entry = new VkPlanMeshEntry();
         entry.VertexBuffer = vb;
