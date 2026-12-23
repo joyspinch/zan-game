@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Zan.Game.Animation;
+using Zan.Game.Render3D;
 
-namespace Zan.Game.Render3D;
+namespace Zan.Game.Render3D.Batching;
 
 // 内部工作桶：供多桶贪心骨骼调色板打包器维护活跃子网格。
 internal class SkinnedPackBin {
