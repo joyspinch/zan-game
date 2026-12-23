@@ -11,7 +11,7 @@ namespace Zan.Game.Render3D;
 //
 // **这一层是纯逻辑**：遍历场景树 → 算世界矩阵 → 视锥剔除 → 光照着色
 // → 排序，产出绘制项列表。它不碰画布、不碰窗口、不碰绘制接口，所以
-// 整条渲染决策链可以无头断言（见 tests/conformance/game_render3d.zan）。
+// 整条渲染决策链可以无头断言（见 tests/conformance/game_engines_matrix.zan）。
 // 绘制层（Renderer3D）只负责把列表塞进批次。
 //
 // **帧内零分配**：绘制项、矩阵、排序缓冲都复用——Build() 把上一帧的

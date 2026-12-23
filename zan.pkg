@@ -8,7 +8,6 @@ capabilities = ["File", "Native"]
 
 [dependencies]
 Zan.Desktop = { version = "^1.0.0", source = "github:joyspinch/zan-desktop#main" }
-Zan.Diagnostics = { version = "^1.0.0", source = "github:joyspinch/zan-diagnostics#main" }
 Zan.Drawing = { version = "^1.0.0", source = "github:joyspinch/zan-drawing#main" }
 Zan.Formats = { version = "^1.0.0", source = "github:joyspinch/zan-formats#main" }
 Zan.IO = { version = "^1.0.0", source = "github:joyspinch/zan-io#main" }

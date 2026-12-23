@@ -5,7 +5,6 @@
 // dist/game.exe 两种布局；最后回退工作目录及各级父目录（zanc run 的
 // exe 在临时目录）。
 using System;
-using Zan.Diagnostics;
 using System.IO;
 
 namespace Zan.Game.Kit;
@@ -17,7 +16,7 @@ public class Assets {
     public static string ExeDir() {
         if (Assets.exeDirReady) { return Assets.exeDir; }
         Assets.exeDirReady = true;
-        Assets.exeDir = Assets.Parent(ProcessHost.SelfExe());
+        Assets.exeDir = Assets.Parent(Environment.ProcessPath);
         return Assets.exeDir;
     }
 
