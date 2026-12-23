@@ -102,7 +102,7 @@ public class PacketFramer {
 
     // 接收字节流追加到缓冲中。
     public bool Feed(byte[] chunk, int offset, int count) {
-        if (this.corrupted || chunk == null || count <= 0 || offset < 0 || offset + count > chunk.Length) {
+        if (this.corrupted || chunk == null || count <= 0 || offset < 0 || offset > chunk.Length || count > chunk.Length - offset) {
             return false;
         }
 
