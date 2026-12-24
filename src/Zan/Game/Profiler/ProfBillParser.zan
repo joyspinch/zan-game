@@ -111,7 +111,8 @@ public class ProfBillParser {
     // 取（必要时建）某帧的样本，并记住帧号出现顺序。
     static FrameSample EnsureFrame(Dictionary<long, FrameSample> byFrame,
                                    List<long> order, long frame) {
-        if (byFrame.ContainsKey(frame)) { return byFrame[frame]; }
+        FrameSample hit = null;
+        if (byFrame.TryGetValue(frame, out hit)) { return hit; }
         FrameSample fs = new FrameSample(frame);
         byFrame.Add(frame, fs);
         order.Add(frame);

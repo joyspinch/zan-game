@@ -27,14 +27,14 @@ public class AssetManifest {
     // 按 id 取条目；没有返回 null。
     public AssetEntry Get(string id) {
         if (id == null) { return null; }
-        if (!this.byId.ContainsKey(id)) { return null; }
-        return this.byId[id];
+        AssetEntry hit = null;
+        if (!this.byId.TryGetValue(id, out hit)) { return null; }
+        return hit;
     }
 
     // 按 id 取条目；没有时写出参 null 并返回 false。
     public bool TryGet(string id, out AssetEntry entry) {
-        if (id != null && this.byId.ContainsKey(id)) {
-            entry = this.byId[id];
+        if (id != null && this.byId.TryGetValue(id, out entry)) {
             return true;
         }
         entry = null;
@@ -95,7 +95,7 @@ public class AssetManifest {
     // DFS 环检测。
     private void Visit(string id, Dictionary<string, int> state, List<string> stack) {
         int st = 0;
-        if (state.ContainsKey(id)) { st = state[id]; }
+        state.TryGetValue(id, out st);
         if (st == 2) { return; }
         if (st == 1) {
             StringBuilder cycle = new StringBuilder();
@@ -133,7 +133,7 @@ public class AssetManifest {
 
     private void TopoVisit(string id, Dictionary<string, int> mark, List<string> order) {
         int m = 0;
-        if (mark.ContainsKey(id)) { m = mark[id]; }
+        mark.TryGetValue(id, out m);
         if (m == 1) { return; }
         if (m == 2) { return; }
         mark[id] = 1;

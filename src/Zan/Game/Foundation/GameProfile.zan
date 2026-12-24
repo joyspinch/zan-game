@@ -59,7 +59,8 @@ public class GameProfile {
 
     // 某项的最好成绩（没有记录为 0）。
     public long Best(string key) {
-        if (key != null && this.bests.ContainsKey(key)) { return this.bests[key]; }
+        long val = 0;
+        if (key != null && this.bests.TryGetValue(key, out val)) { return val; }
         return 0;
     }
 
@@ -74,8 +75,8 @@ public class GameProfile {
 
     bool Submit(string key, long value, bool higherWins) {
         if (key == null) { return false; }
-        if (this.bests.ContainsKey(key)) {
-            long old = this.bests[key];
+        long old = 0;
+        if (this.bests.TryGetValue(key, out old)) {
             if (higherWins ? value <= old : value >= old) { return false; }
         }
         this.bests[key] = value;
@@ -85,7 +86,8 @@ public class GameProfile {
 
     // 累计计数（局数、击杀……）。
     public long Counter(string key) {
-        if (key != null && this.counters.ContainsKey(key)) { return this.counters[key]; }
+        long val = 0;
+        if (key != null && this.counters.TryGetValue(key, out val)) { return val; }
         return 0;
     }
 
@@ -97,7 +99,8 @@ public class GameProfile {
 
     // 开关偏好。
     public bool Flag(string key, bool fallback) {
-        if (key != null && this.flags.ContainsKey(key)) { return this.flags[key]; }
+        bool val = false;
+        if (key != null && this.flags.TryGetValue(key, out val)) { return val; }
         return fallback;
     }
 
