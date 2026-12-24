@@ -65,8 +65,11 @@ public sealed class RenderWorldSoA {
 
     private void EnsureCapacity(int need) {
         if (need <= this.capacity) { return; }
-        int cap = this.capacity > 0 ? this.capacity : 64;
-        while (cap < need) { cap = cap * 2; }
+        long capL = (long)(this.capacity > 0 ? this.capacity : 64);
+        if (capL <= 0L) { capL = 16L; }
+        while (capL < (long)(need)) { capL = capL * 2L; }
+        if (capL > 2147483647L) { capL = (long)(need); }
+        int cap = (int)capL;
         int n = this.count;
         float[] nPosX = new float[cap]; Array.Copy(this.PosX, 0, nPosX, 0, n); this.PosX = nPosX;
         float[] nPosY = new float[cap]; Array.Copy(this.PosY, 0, nPosY, 0, n); this.PosY = nPosY;

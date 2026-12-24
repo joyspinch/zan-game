@@ -45,8 +45,11 @@ public class SkinMesh {
 
     public void Reserve(int minVertices) {
         if (minVertices <= this.vertexCapacity) { return; }
-        int newCap = this.vertexCapacity < 16 ? 16 : this.vertexCapacity;
-        while (newCap < minVertices) { newCap = newCap * 2; }
+        long newCapL = (long)(this.vertexCapacity < 16 ? 16 : this.vertexCapacity);
+        if (newCapL <= 0L) { newCapL = 16L; }
+        while (newCapL < (long)(minVertices)) { newCapL = newCapL * 2L; }
+        if (newCapL > 2147483647L) { newCapL = (long)(minVertices); }
+        int newCap = (int)newCapL;
         float[] newPos = new float[newCap * 3];
         int[] newIdx = new int[newCap * 4];
         float[] newWgt = new float[newCap * 4];
@@ -168,8 +171,11 @@ public class SkinMesh {
     private float[] PreparePalette(Skeleton skeleton, int boneCount) {
         int need = boneCount * 10;
         if (this.bonePalette == null || this.bonePalette.Length < need) {
-            int cap = this.bonePalette != null ? this.bonePalette.Length : 320;
-            while (cap < need) { cap = cap * 2; }
+            long capL = (long)(this.bonePalette != null ? this.bonePalette.Length : 320);
+            if (capL <= 0L) { capL = 16L; }
+            while (capL < (long)(need)) { capL = capL * 2L; }
+            if (capL > 2147483647L) { capL = (long)(need); }
+            int cap = (int)capL;
             this.bonePalette = new float[cap];
         }
         float[] pal = this.bonePalette;

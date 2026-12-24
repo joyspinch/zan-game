@@ -50,8 +50,11 @@ public class WorldSnapshot {
         if (count > MAX_ENTITIES) { count = MAX_ENTITIES; }
         int totalLen = HEADER_BYTES + count * ENTITY_BYTES;
         if (scratch == null || scratch.Length < totalLen) {
-            int cap = (scratch == null || scratch.Length < 256) ? 256 : scratch.Length * 2;
-            while (cap < totalLen) { cap = cap * 2; }
+            long capL = (long)((scratch == null || scratch.Length < 256) ? 256 : scratch.Length * 2);
+            if (capL <= 0L) { capL = 16L; }
+            while (capL < (long)(totalLen)) { capL = capL * 2L; }
+            if (capL > 2147483647L) { capL = (long)(totalLen); }
+            int cap = (int)capL;
             scratch = new byte[cap];
         }
         WriteI32(scratch, 0, MAGIC);

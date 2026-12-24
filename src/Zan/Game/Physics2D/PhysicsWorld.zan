@@ -283,8 +283,11 @@ public class PhysicsWorld {
         if (this.staticOrderDirty || this.staticPrefixMaxX.Length < statCount) {
             this.SortOrderList(this.staticOrder);
             if (this.staticPrefixMaxX.Length < statCount) {
-                int nextCap = this.staticPrefixMaxX.Length < 16 ? 16 : this.staticPrefixMaxX.Length * 2;
-                while (nextCap < statCount) { nextCap = nextCap * 2; }
+                long nextCapL = (long)(this.staticPrefixMaxX.Length < 16 ? 16 : this.staticPrefixMaxX.Length * 2);
+                if (nextCapL <= 0L) { nextCapL = 16L; }
+                while (nextCapL < (long)(statCount)) { nextCapL = nextCapL * 2L; }
+                if (nextCapL > 2147483647L) { nextCapL = (long)(statCount); }
+                int nextCap = (int)nextCapL;
                 this.staticPrefixMaxX = new double[nextCap];
             }
             double runMax = 0.0;

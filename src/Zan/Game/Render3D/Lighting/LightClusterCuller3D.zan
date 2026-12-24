@@ -74,8 +74,11 @@ public class LightClusterCuller3D {
 
     private void EnsureCapacity(int needed) {
         if (needed <= this.paddedCapacity) { return; }
-        int newCap = this.paddedCapacity * 2;
-        while (newCap < needed) { newCap = newCap * 2; }
+        long newCapL = (long)(this.paddedCapacity * 2);
+        if (newCapL <= 0L) { newCapL = 16L; }
+        while (newCapL < (long)(needed)) { newCapL = newCapL * 2L; }
+        if (newCapL > 2147483647L) { newCapL = (long)(needed); }
+        int newCap = (int)newCapL;
         newCap = (newCap + 3) & ~3;
 
         Light[] nl = new Light[newCap];

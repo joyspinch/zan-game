@@ -137,8 +137,11 @@ public partial class DynamicSceneTlas3D {
 
     private void EnsureInstanceCapacity(int needed) {
         if (needed <= this.capacity) { return; }
-        int newCap = this.capacity * 2;
-        while (newCap < needed) { newCap = newCap * 2; }
+        long newCapL = (long)(this.capacity * 2);
+        if (newCapL <= 0L) { newCapL = 16L; }
+        while (newCapL < (long)(needed)) { newCapL = newCapL * 2L; }
+        if (newCapL > 2147483647L) { newCapL = (long)(needed); }
+        int newCap = (int)newCapL;
 
         StaticMeshBvh3D[] nb = new StaticMeshBvh3D[newCap];
         Array.Copy(this.instBlas, 0, nb, 0, this.slotHighWater);
@@ -512,8 +515,11 @@ public partial class DynamicSceneTlas3D {
         }
 
         if (this.rebuildIds.Length < n) {
-            int cap = this.rebuildIds.Length < 16 ? 16 : this.rebuildIds.Length * 2;
-            while (cap < n) { cap = cap * 2; }
+            long capL = (long)(this.rebuildIds.Length < 16 ? 16 : this.rebuildIds.Length * 2);
+            if (capL <= 0L) { capL = 16L; }
+            while (capL < (long)(n)) { capL = capL * 2L; }
+            if (capL > 2147483647L) { capL = (long)(n); }
+            int cap = (int)capL;
             this.rebuildIds = new int[cap];
             this.rebuildCentroids = new float[cap * 3];
             this.rebuildPerm = new int[cap];
@@ -552,8 +558,11 @@ public partial class DynamicSceneTlas3D {
 
         int maxBin = n * 2 + 2;
         if (this.rebuildBinLeftFirst.Length < maxBin) {
-            int cap = this.rebuildBinLeftFirst.Length < 32 ? 32 : this.rebuildBinLeftFirst.Length * 2;
-            while (cap < maxBin) { cap = cap * 2; }
+            long capL = (long)(this.rebuildBinLeftFirst.Length < 32 ? 32 : this.rebuildBinLeftFirst.Length * 2);
+            if (capL <= 0L) { capL = 16L; }
+            while (capL < (long)(maxBin)) { capL = capL * 2L; }
+            if (capL > 2147483647L) { capL = (long)(maxBin); }
+            int cap = (int)capL;
             this.rebuildBinBounds = new float[cap * 6];
             this.rebuildBinLeftFirst = new int[cap];
             this.rebuildBinCount = new int[cap];
@@ -571,8 +580,11 @@ public partial class DynamicSceneTlas3D {
                              cMinX, cMinY, cMinZ, cMaxX, cMaxY, cMaxZ, 0);
 
         if (this.leafInstances.Length < n) {
-            int cap = this.leafInstances.Length < 16 ? 16 : this.leafInstances.Length * 2;
-            while (cap < n) { cap = cap * 2; }
+            long capL = (long)(this.leafInstances.Length < 16 ? 16 : this.leafInstances.Length * 2);
+            if (capL <= 0L) { capL = 16L; }
+            while (capL < (long)(n)) { capL = capL * 2L; }
+            if (capL > 2147483647L) { capL = (long)(n); }
+            int cap = (int)capL;
             this.leafInstances = new int[cap];
         }
         for (int i = 0; i < n; i = i + 1) {
@@ -581,16 +593,22 @@ public partial class DynamicSceneTlas3D {
 
         int maxQ = n + 2;
         if (this.qParent.Length < maxQ) {
-            int cap = this.qParent.Length < 16 ? 16 : this.qParent.Length * 2;
-            while (cap < maxQ) { cap = cap * 2; }
+            long capL = (long)(this.qParent.Length < 16 ? 16 : this.qParent.Length * 2);
+            if (capL <= 0L) { capL = 16L; }
+            while (capL < (long)(maxQ)) { capL = capL * 2L; }
+            if (capL > 2147483647L) { capL = (long)(maxQ); }
+            int cap = (int)capL;
             this.qBounds = new float[cap * 24];
             this.qChildren = new int[cap * 4];
             this.qParent = new int[cap];
             this.qParentSlot = new int[cap];
         }
         if (this.leafFirst == null || this.leafFirst.Length < maxQ) {
-            int cap = (this.leafFirst == null || this.leafFirst.Length < 16) ? 16 : this.leafFirst.Length * 2;
-            while (cap < maxQ) { cap = cap * 2; }
+            long capL = (long)((this.leafFirst == null || this.leafFirst.Length < 16) ? 16 : this.leafFirst.Length * 2);
+            if (capL <= 0L) { capL = 16L; }
+            while (capL < (long)(maxQ)) { capL = capL * 2L; }
+            if (capL > 2147483647L) { capL = (long)(maxQ); }
+            int cap = (int)capL;
             this.leafFirst = new int[cap];
             this.leafCount = new int[cap];
             this.leafParentNode = new int[cap];

@@ -143,8 +143,11 @@ public class StaticMeshBvh3D {
 
     private void EnsureTriangleCapacity(int needed) {
         if (needed <= this.triCap) { return; }
-        int newCap = this.triCap * 2;
-        while (newCap < needed) { newCap = newCap * 2; }
+        long newCapL = (long)(this.triCap * 2);
+        if (newCapL <= 0L) { newCapL = 16L; }
+        while (newCapL < (long)(needed)) { newCapL = newCapL * 2L; }
+        if (newCapL > 2147483647L) { newCapL = (long)(needed); }
+        int newCap = (int)newCapL;
 
         float[] nv = new float[newCap * 9];
         Array.Copy(this.rawVerts, 0, nv, 0, this.triCount * 9);

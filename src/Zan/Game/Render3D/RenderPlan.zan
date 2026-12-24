@@ -175,8 +175,11 @@ public class RenderPlan {
 
     private void EnsureParallelScratch(int need) {
         if (this.parVis != null && this.parVis.Length >= need) { return; }
-        int cap = this.parVis != null ? this.parVis.Length : 64;
-        while (cap < need) { cap = cap * 2; }
+        long capL = (long)(this.parVis != null ? this.parVis.Length : 64);
+        if (capL <= 0L) { capL = 16L; }
+        while (capL < (long)(need)) { capL = capL * 2L; }
+        if (capL > 2147483647L) { capL = (long)(need); }
+        int cap = (int)capL;
         this.parVis = new byte[cap];
         this.parDepth = new float[cap];
         this.soaMatBuf = new float[cap * 16];
