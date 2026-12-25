@@ -1,0 +1,35 @@
+using System;
+using System.Numerics;
+using Zan.Game.Animation;
+
+namespace Zan.Game.Animation.Rigging;
+
+public static class Contact3D {
+    internal static bool Finite(Vector3 v) {
+        return float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+    }
+
+    // Resolve a point or spherical effector against a capsule. Equal endpoints give a sphere.
+    public static Vector3 OutsideCapsule(Vector3 point, Vector3 start, Vector3 end, float radius,
+                                         float clearance, Vector3 fallback) {
+        if (!Finite(point) || !Finite(start) || !Finite(end) || !Finite(fallback)
+            || !(radius >= 0.0f && clearance >= 0.0f) || !float.IsFinite(radius + clearance)) {
+            throw new AnimationException("Invalid capsule or contact");
+        }
+        Vector3 segment = Vector3.Subtract(end, start);
+        float length2 = segment.LengthSquared();
+        float u = length2 > 0.0f ? AnimMath.Clamp01(Vector3.Dot(Vector3.Subtract(point, start), segment) / length2) : 0.0f;
+        Vector3 closest = Vector3.Lerp(start, end, u);
+        Vector3 offset = Vector3.Subtract(point, closest);
+        float limit = radius + clearance;
+        if (offset.LengthSquared() >= limit * limit) { return point; }
+        if (offset.LengthSquared() < 1.0e-12f) {
+            Vector3 axis = length2 > 0.0f ? Vector3.Divide(segment, (float)Math.Sqrt(length2)) : Vector3.Zero;
+            offset = Vector3.Subtract(fallback, Vector3.Multiply(axis, Vector3.Dot(axis, fallback)));
+            if (offset.LengthSquared() < 1.0e-10f) {
+                offset = length2 == 0.0f ? Vector3.UnitZ : Vector3.Cross(axis, AnimMath.Abs(axis.Z) < 0.9f ? Vector3.UnitZ : Vector3.UnitX);
+            }
+        }
+        return Vector3.Add(closest, Vector3.Multiply(offset, limit / offset.Length()));
+    }
+}

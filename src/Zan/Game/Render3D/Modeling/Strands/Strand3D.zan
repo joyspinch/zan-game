@@ -3,15 +3,6 @@ using System.Numerics;
 
 namespace Zan.Game.Render3D.Modeling.Strands;
 
-// Ordered from root to tip. Width and depth are radii in model units.
-public struct StrandKnot3D {
-    public Vector3 Center;
-    public float Width, Depth, Roll;
-    public StrandKnot3D(Vector3 center, float width, float depth, float rollRadians) {
-        Center=center; Width=width; Depth=depth; Roll=rollRadians;
-    }
-}
-
 // A swept elliptical grid. Duplicate the UV seam but share its shading normal.
 // The ends stay open so the root can enter a scalp, cuff or other attachment.
 public sealed class Strand3D {

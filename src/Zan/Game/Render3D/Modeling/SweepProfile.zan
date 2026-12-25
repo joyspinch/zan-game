@@ -4,16 +4,6 @@ using Zan.Game.Render3D;
 
 namespace Zan.Game.Render3D.Modeling;
 
-// A quadratic Bezier is planar. Keeping the section normal to its tangent
-// and the binormal fixed prevents a flip at a vertical or horizontal tangent.
-public struct SweepSection {
-    public Vector3 Center, Side, Front, Tangent;
-    public Vector3 Point(double angle) {
-        float s=(float)Math.Sin(angle), c=(float)Math.Cos(angle);
-        return new Vector3(Center.X+s*Side.X+c*Front.X,Center.Y+s*Side.Y+c*Front.Y,Center.Z+s*Side.Z+c*Front.Z);
-    }
-}
-
 public sealed class SweepProfile {
     private Vector3 a,b,c,ab,bc,axis;
     private double startRadius,controlRadius,endRadius,aspect;

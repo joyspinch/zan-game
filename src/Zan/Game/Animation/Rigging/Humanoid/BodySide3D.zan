@@ -1,0 +1,32 @@
+using System;
+using System.Numerics;
+using Zan.Game.Animation;
+using Zan.Game.Animation.Rigging;
+
+namespace Zan.Game.Animation.Rigging.Humanoid;
+
+// Handles stay valid if the caller attaches extra bones (hair, garment, etc.).
+public sealed class BodySide3D {
+    public int Shoulder { get; private set; }
+    public int Elbow { get; private set; }
+    public int Wrist { get; private set; }
+    public int Palm { get; private set; }
+    public int Hip { get; private set; }
+    public int Knee { get; private set; }
+    public int Ankle { get; private set; }
+    public int Toe { get; private set; }
+    public LimbConstraint3D Arm { get; private set; }
+    public LimbConstraint3D Leg { get; private set; }
+    internal BodySide3D(HumanoidRig3D rig, BodyDimensions3D d, string side, float sign) {
+        Shoulder=rig.Joint(side+"Arm",rig.Chest,sign*d.ShoulderWidth*0.5f,0,0);
+        Elbow=rig.Joint(side+"ForeArm",Shoulder,0,-d.UpperArm,0);
+        Wrist=rig.Joint(side+"Hand",Elbow,0,-d.Forearm,0);
+        Palm=rig.Joint(side+"PalmEnd",Wrist,0,-d.Hand,0);
+        Hip=rig.Joint(side+"UpLeg",rig.Hips,sign*d.HipWidth*0.5f,0,0);
+        Knee=rig.Joint(side+"Leg",Hip,0,-d.Thigh,0);
+        Ankle=rig.Joint(side+"Foot",Knee,0,-d.Shin,0);
+        Toe=rig.Joint(side+"ToeBase",Ankle,0,-d.AnkleHeight,d.Foot);
+        Arm=new LimbConstraint3D(rig.Bones,Shoulder,Elbow,Wrist,d.ElbowMin,d.ElbowMax);
+        Leg=new LimbConstraint3D(rig.Bones,Hip,Knee,Ankle,d.KneeMin,d.KneeMax);
+    }
+}

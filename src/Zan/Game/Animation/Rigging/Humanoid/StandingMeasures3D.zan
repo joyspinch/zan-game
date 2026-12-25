@@ -1,0 +1,9 @@
+using System;
+
+namespace Zan.Game.Animation.Rigging.Humanoid;
+
+public sealed class StandingMeasures3D {
+    public float Height, Head, ShoulderHeight, HipHeight, KneeHeight, AnkleHeight;
+    public float ShoulderWidth, HipWidth, UpperArm, Forearm, Hand, Foot;
+    public StandingMeasures3D(float height) { Height=height; }
+}

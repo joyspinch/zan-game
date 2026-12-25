@@ -47,10 +47,3 @@ public sealed class Seat3D {
     }
 }
 
-// Joint-centre clearances only. Compare with the mesh radius and clothing
-// allowance before using these as pose targets. Mirror X for the left side.
-public sealed class SeatFit3D {
-    public Vector3 Hips,RightKnee,RightAnkle;
-    public float KneeDegrees,KneeClearance,SideClearance,FootrestHeight;
-    public bool InRange;
-}

@@ -1,0 +1,34 @@
+using System;
+
+namespace Zan.Game.Animation.Rigging.Humanoid;
+
+// Piecewise registration between drawing rows and model-space stations.
+// Extrapolate the nearest segment at the ends for cuffs, hats and shoes.
+public sealed class LandmarkMap3D {
+    private double[] src, dst;
+    public LandmarkMap3D(double[] drawing,double[] model) {
+        if (drawing==null || model==null || drawing.Length!=model.Length || drawing.Length<2) {
+            throw new ArgumentException("Need corresponding stations");
+        }
+        int n=drawing.Length;
+        src=new double[n]; dst=new double[n];
+        for (int i=0; i<n; i++) {
+            src[i]=drawing[i]; dst[i]=model[i];
+            if (!float.IsFinite((float)src[i]) || !float.IsFinite((float)dst[i]) ||
+                (i>0 && (src[i]<=src[i-1] || (dst[1]>dst[0] ? dst[i]<=dst[i-1] : dst[i]>=dst[i-1])))) {
+                throw new ArgumentException("Expected increasing source rows and strictly monotone targets");
+            }
+        }
+    }
+    private static double Interpolate(double value,double[] a,double[] b) {
+        if (!float.IsFinite((float)value)) { throw new ArgumentException("Invalid coordinate"); }
+        int lo=0, hi=a.Length-1;
+        while (hi-lo>1) {
+            int mid=(lo+hi)/2;
+            if (a[0]<a[1] ? value<a[mid] : value>a[mid]) { hi=mid; } else { lo=mid; }
+        }
+        return b[lo]+(b[hi]-b[lo])*((value-a[lo])/(a[hi]-a[lo]));
+    }
+    public double Map(double row) { return Interpolate(row,src,dst); }
+    public double Project(double height) { return Interpolate(height,dst,src); }
+}
