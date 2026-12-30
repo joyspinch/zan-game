@@ -1,0 +1,143 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Zan.Game.Animation;
+using Zan.Game.Combat3D;
+using Zan.Game.Render3D;
+
+namespace Zan.Game.Assets;
+
+// glTF 2.0 解析结果：网格图元、材质表、内嵌纹理、场景节点层级、可选骨架与关键帧动画片段（Game.Animation.AnimationClip）。
+public class GltfModel {
+    public List<GltfPrimitive> Primitives;
+    public List<GltfMaterial> Materials;
+    public List<GltfImageData> Images;
+    public List<GltfTextureInfo> Textures;
+    public List<GltfSceneNode> Nodes;
+    public List<AnimationClip> Animations;
+    public Skeleton Skeleton;
+    public int[] JointNodeIndices;
+    public int[] JointToSkeletonMap;
+    public float[] InverseBindMatrices;
+
+    public GltfModel() {
+        this.Primitives = new List<GltfPrimitive>();
+        this.Materials = new List<GltfMaterial>();
+        this.Images = new List<GltfImageData>();
+        this.Textures = new List<GltfTextureInfo>();
+        this.Nodes = new List<GltfSceneNode>();
+        this.Animations = new List<AnimationClip>();
+        this.Skeleton = null;
+        this.JointNodeIndices = new int[0];
+        this.JointToSkeletonMap = new int[0];
+        this.InverseBindMatrices = new float[0];
+    }
+
+    public int PrimitiveCount { get { return this.Primitives.Count; } }
+    public int MaterialCount { get { return this.Materials.Count; } }
+    public int ImageCount { get { return this.Images.Count; } }
+    public int TextureCount { get { return this.Textures.Count; } }
+    public int NodeCount { get { return this.Nodes.Count; } }
+    public int AnimationCount { get { return this.Animations.Count; } }
+
+    // 递推计算指定场景节点的世界变换（含父链 TRS 组合，带防环步数上限）。
+    public Transform3D ComputeNodeWorldTransform(int nodeIndex) {
+        if (nodeIndex < 0 || nodeIndex >= this.Nodes.Count) { return Transform3D.Identity; }
+        Transform3D acc = this.Nodes[nodeIndex].LocalTransform;
+        int p = this.Nodes[nodeIndex].ParentIndex;
+        int guard = 0;
+        while (p >= 0 && p < this.Nodes.Count && guard < this.Nodes.Count) {
+            acc = Transform3D.Compose(this.Nodes[p].LocalTransform, acc);
+            p = this.Nodes[p].ParentIndex;
+            guard = guard + 1;
+        }
+        return acc;
+    }
+
+    // 按名称查找动画片段；未找到返回 null。
+    public AnimationClip FindAnimation(string name) {
+        if (name == null) { return null; }
+        for (int i = 0; i < this.Animations.Count; i = i + 1) {
+            if (this.Animations[i].Name == name) { return this.Animations[i]; }
+        }
+        return null;
+    }
+
+    // 注册指定材质的 baseColorTexture 到纯 Zan ImageCodec 纹理缓存，返回 "mem:..." 纹理键；无纹理或解码失败返回 ""。
+    public string RegisterMaterialBaseColorTexture(int materialIndex, string keyPrefix) {
+        if (materialIndex < 0 || materialIndex >= this.Materials.Count) { return ""; }
+        int texIdx = this.Materials[materialIndex].BaseColorTextureIndex;
+        if (texIdx < 0 || texIdx >= this.Textures.Count) { return ""; }
+        int imgIdx = this.Textures[texIdx].ImageIndex;
+        if (imgIdx < 0 || imgIdx >= this.Images.Count) { return ""; }
+        string pfx = (keyPrefix == null || keyPrefix == "") ? "gltf" : keyPrefix;
+        return this.Images[imgIdx].RegisterAsTexture("mem:" + pfx + "_img_" + imgIdx.ToString());
+    }
+
+    // 注册指定材质的 normalTexture 到纯 Zan ImageCodec 纹理缓存，返回 "mem:..." 纹理键；无纹理或解码失败返回 ""。
+    public string RegisterMaterialNormalTexture(int materialIndex, string keyPrefix) {
+        if (materialIndex < 0 || materialIndex >= this.Materials.Count) { return ""; }
+        int texIdx = this.Materials[materialIndex].NormalTextureIndex;
+        if (texIdx < 0 || texIdx >= this.Textures.Count) { return ""; }
+        int imgIdx = this.Textures[texIdx].ImageIndex;
+        if (imgIdx < 0 || imgIdx >= this.Images.Count) { return ""; }
+        string pfx = (keyPrefix == null || keyPrefix == "") ? "gltf" : keyPrefix;
+        return this.Images[imgIdx].RegisterAsTexture("mem:" + pfx + "_img_" + imgIdx.ToString());
+    }
+
+    // 注册指定材质的 PBR ORM 复合贴图（优先 metallicRoughnessTexture，缺省回退 occlusionTexture）。
+    public string RegisterMaterialOrmTexture(int materialIndex, string keyPrefix) {
+        if (materialIndex < 0 || materialIndex >= this.Materials.Count) { return ""; }
+        int texIdx = this.Materials[materialIndex].MetallicRoughnessTextureIndex;
+        if (texIdx < 0) { texIdx = this.Materials[materialIndex].OcclusionTextureIndex; }
+        if (texIdx < 0 || texIdx >= this.Textures.Count) { return ""; }
+        int imgIdx = this.Textures[texIdx].ImageIndex;
+        if (imgIdx < 0 || imgIdx >= this.Images.Count) { return ""; }
+        string pfx = (keyPrefix == null || keyPrefix == "") ? "gltf" : keyPrefix;
+        return this.Images[imgIdx].RegisterAsTexture("mem:" + pfx + "_img_" + imgIdx.ToString());
+    }
+
+    // 注册指定材质的 glTF 2.0 自发光贴图（emissiveTexture）；无则返回空串。
+    public string RegisterMaterialEmissiveTexture(int materialIndex, string keyPrefix) {
+        if (materialIndex < 0 || materialIndex >= this.Materials.Count) { return ""; }
+        int texIdx = this.Materials[materialIndex].EmissiveTextureIndex;
+        if (texIdx < 0 || texIdx >= this.Textures.Count) { return ""; }
+        int imgIdx = this.Textures[texIdx].ImageIndex;
+        if (imgIdx < 0 || imgIdx >= this.Images.Count) { return ""; }
+        string pfx = (keyPrefix == null || keyPrefix == "") ? "gltf" : keyPrefix;
+        return this.Images[imgIdx].RegisterAsTexture("mem:" + pfx + "_img_" + imgIdx.ToString());
+    }
+
+    // 一键将 glTF 场景中的全部静态网格按场景节点真实世界变换烘焙进 StaticMeshBvh3D 物理碰撞树。
+    public int BakeStaticCollision(StaticMeshBvh3D bvh, Transform3D rootTransform, int defaultMaterialId) {
+        if (bvh == null) { return 0; }
+        int added = 0;
+        bool hasNodeRef = false;
+        for (int ni = 0; ni < this.Nodes.Count; ni = ni + 1) {
+            int mIdx = this.Nodes[ni].MeshIndex;
+            if (mIdx >= 0) {
+                hasNodeRef = true;
+                Transform3D world = Transform3D.Compose(rootTransform, this.ComputeNodeWorldTransform(ni));
+                for (int pi = 0; pi < this.Primitives.Count; pi = pi + 1) {
+                    GltfPrimitive gp = this.Primitives[pi];
+                    if (gp != null && !gp.IsSkinned && gp.Mesh != null && gp.MeshIndex == mIdx) {
+                        added = added + bvh.AddIndexedTriangles(
+                            gp.Mesh.VertexArray(), gp.Mesh.StrideFloats(), gp.Mesh.VertexCount(),
+                            gp.Mesh.IndexArray(), world, defaultMaterialId);
+                    }
+                }
+            }
+        }
+        if (!hasNodeRef) {
+            for (int pi = 0; pi < this.Primitives.Count; pi = pi + 1) {
+                GltfPrimitive gp = this.Primitives[pi];
+                if (gp != null && !gp.IsSkinned && gp.Mesh != null) {
+                    added = added + bvh.AddIndexedTriangles(
+                        gp.Mesh.VertexArray(), gp.Mesh.StrideFloats(), gp.Mesh.VertexCount(),
+                        gp.Mesh.IndexArray(), rootTransform, defaultMaterialId);
+                }
+            }
+        }
+        return added;
+    }
+}

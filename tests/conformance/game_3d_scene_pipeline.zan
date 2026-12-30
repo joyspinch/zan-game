@@ -177,7 +177,7 @@ class Game3DScenePipelineTest {
         byte[] glb = BuildMultiLayerGlb();
         GltfModel model = GltfLoader.LoadGlb(glb);
         if (model == null) { throw new Exception("Failed to load the multi-layer GLB fixture"); }
-        SceneNode gltfRoot = model.InstantiateScene(cv, "pipe");
+        SceneNode gltfRoot = GltfSceneBuilder.InstantiateScene(model, cv, "pipe");
         bool instOk = gltfRoot.Children.Count == 2
             && gltfRoot.Children[0].IsSkinned && gltfRoot.Children[0].Layer == 0
             && gltfRoot.Children[0].Skeleton == model.Skeleton
