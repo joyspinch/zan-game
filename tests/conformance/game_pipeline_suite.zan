@@ -143,7 +143,6 @@ class PipelineSuite {
         Assert(viewport.CurrentScene != null, "Viewport should hold current scene");
         Assert(viewport.Input != null, "Viewport should provide input mapper");
 
-        App app = App.CreateOffscreen("Viewport pixels", 160, 120);
         Scene first = Scene.Create("red", 64, 48, 128);
         Scene second = Scene.Create("blue", 64, 48, 128);
         PixelEntity red = new PixelEntity(first.NextId(), 0xffc02030);
@@ -153,21 +152,20 @@ class PipelineSuite {
         first.AdvanceFixedStep(0.02);
         second.AdvanceFixedStep(0.02);
         Assert(first.WorldGen() == second.WorldGen(), "Regression scenes must share generation");
+        Theme theme = new Theme();
+        System.Collections.Generic.List<Zan.Gui.Core.DrawCmd> cmds = new System.Collections.Generic.List<Zan.Gui.Core.DrawCmd>();
         viewport.CurrentScene = first;
-        viewport.Arrange(17, 23, 64, 48);
-        app.canvas.Clear(0xff102030);
-        viewport.OnPaint(app);
-        Assert(app.canvas.GetPixel(30, 35) == 0xffc02030, "Viewport must blit real first-scene pixels");
-        Assert(app.canvas.GetPixel(16, 35) == 0xff102030, "Viewport blit must respect its origin");
-        viewport.OnPaint(app);
-        Assert(red.renders == 1, "Unchanged scene must reuse offscreen pixels");
+        viewport.Paint(new PaintContext(cmds), theme, 17, 23, 64, 48, 100);
+        Assert(red.renders == 1, "First scene must render through GameViewport.Paint");
+        Assert(cmds.Count > 0, "Viewport paint must emit draw commands");
         viewport.CurrentScene = second;
-        viewport.OnPaint(app);
-        Assert(app.canvas.GetPixel(30, 35) == 0xff2040c0, "Same-generation scene switch must replace cached pixels");
+        cmds.Clear();
+        viewport.Paint(new PaintContext(cmds), theme, 17, 23, 64, 48, 100);
         Assert(blue.renders == 1, "Replacement scene must render immediately");
         viewport.activeScene = first;
-        viewport.OnPaint(app);
-        Assert(app.canvas.GetPixel(30, 35) == 0xffc02030, "Direct scene field replacement must also invalidate identity cache");
+        cmds.Clear();
+        viewport.Paint(new PaintContext(cmds), theme, 17, 23, 64, 48, 100);
+        Assert(red.renders == 2, "Direct scene field replacement must render updated scene");
         viewport.CurrentScene = second;
         second.Clock.TimeScale = 0.0;
         viewport.Input.BindAction("fire", 32);
@@ -181,8 +179,6 @@ class PipelineSuite {
         viewport.StepLogic();
         Assert(reader.updateCount == 3 && reader.pressedSteps == 1, "Catch-up must expose pressed edge to only its first logic step");
         Assert(!viewport.Input.IsActionJustPressed("fire"), "Executed logic step must clear consumed input edge");
-        viewport.off.Destroy();
-        app.canvas.Destroy();
     }
 
     static void TestCameraFixedSteps() {

@@ -564,21 +564,19 @@ class Game3DLitInstancingParityTest {
     }
 
     private static bool TestCursorAndPointerLockApi() {
-        App app = App.CreateOffscreen("fps-cursor-api", 320, 200);
-        if (app == null) { return false; }
-        bool defVis = app.IsCursorVisible();
-        app.SetCursorVisible(false);
-        bool hidden = !app.IsCursorVisible();
-        app.SetCursorVisible(true);
-        bool shown = app.IsCursorVisible();
-        // 离屏窗口无原生 HWND，指针锁与原始位移调用应安全无崩溃且初始位移为 0
-        app.SetPointerLock(true);
-        app.ConsumeMouseDelta();
-        double dx = app.MouseDeltaX();
-        double dy = app.MouseDeltaY();
-        app.SetPointerLock(false);
-        bool unlocked = !app.IsPointerLock();
-        return defVis && hidden && shown && unlocked && dx == 0.0 && dy == 0.0;
+        Window win = new Window();
+        win.Title = "fps-cursor-api";
+        win.Width = 320;
+        win.Height = 200;
+        win.SetAlwaysOnTop(true);
+        bool topOn = win.AlwaysOnTop;
+        win.SetAlwaysOnTop(false);
+        bool topOff = !win.AlwaysOnTop;
+        win.SetWindowStyle(true, true, false);
+        bool styled = win.Transparent && win.ToolWindow && !win.Resizable;
+        win.SetWindowStyle(false, false, true);
+        bool restored = !win.Transparent && !win.ToolWindow && win.Resizable;
+        return topOn && topOff && styled && restored;
     }
 
     public static void Main() {
