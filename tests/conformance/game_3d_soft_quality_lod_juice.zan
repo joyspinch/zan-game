@@ -1,6 +1,6 @@
 using System;
+using Zan.Game;
 using System.Numerics;
-using Zan.Gui.Graphics;
 using Zan.Game.Render3D;
 using Zan.Game.Render3D.Software;
 using Zan.Game.Graphics.Gpu;
@@ -168,10 +168,11 @@ class Program {
     }
 
     static void SoftFallback() {
-        GuiRuntime.SetRenderBackend(0);
+        Canvas.SetBackend(0);
         int w = 160;
         int h = 120;
-        int sid = GuiRuntime.CreateSurface(w, h);
+        Canvas softCv = new Canvas(w, h);
+        int sid = softCv.SurfaceId();
         SoftRenderer3D soft = new SoftRenderer3D();
         Mesh3D cube = new Mesh3D();
         cube.AddCube();
@@ -198,9 +199,9 @@ class Program {
         int bg = unchecked((int)0xFF202020);
         int drawn = soft.Render(plan, sid, 0, 0, w, h, bg);
         Check(drawn == 2, "soft-drawn-items");
-        int c = GuiRuntime.ReadPixel(sid, w / 2, h / 2);
-        int edge = GuiRuntime.ReadPixel(sid, w / 2 + 12, h / 2);
-        int corner = GuiRuntime.ReadPixel(sid, 2, 2);
+        int c = Canvas.ReadPixel(sid, w / 2, h / 2);
+        int edge = Canvas.ReadPixel(sid, w / 2 + 12, h / 2);
+        int corner = Canvas.ReadPixel(sid, 2, 2);
         Check(corner == bg, "soft-clear");
         Check(R(c) > B(c) + 60, "soft-depth-near-red");
         Check(B(edge) > R(edge) + 60, "soft-far-blue-around");
@@ -211,13 +212,13 @@ class Program {
         scene.Plan = plan;
         Viewport3DHost host = new Viewport3DHost(new GameGpuViewport());
         host.ClearArgb = unchecked((int)0xFF000040);
-        GuiRuntime.FillRect(sid, 0, 0, w, h, unchecked((int)0xFF00FF00));
+        softCv.FillRect(0, 0, w, h, unchecked((int)0xFF00FF00));
         int mode = host.Render(sid, 40, 30, 80, 60, scene);
         Check(mode == Viewport3DHost.ModeSoftware && scene.SoftCalls == 1 && scene.GpuCalls == 0, "viewport-host-software");
-        Check(GuiRuntime.ReadPixel(sid, 5, 5) == unchecked((int)0xFF00FF00), "viewport-outside-untouched");
-        int vc = GuiRuntime.ReadPixel(sid, 80, 60);
+        Check(Canvas.ReadPixel(sid, 5, 5) == unchecked((int)0xFF00FF00), "viewport-outside-untouched");
+        int vc = Canvas.ReadPixel(sid, 80, 60);
         Check(R(vc) > B(vc), "viewport-scene-visible");
-        Check(GuiRuntime.ReadPixel(sid, 42, 32) == unchecked((int)0xFF000040), "viewport-clear");
+        Check(Canvas.ReadPixel(sid, 42, 32) == unchecked((int)0xFF000040), "viewport-clear");
         host.SoftwareScale = 0.5f;
         host.Render(sid, 40, 30, 80, 60, scene);
         Check(host.SoftwareTarget.Width == 40 && host.LastMode == Viewport3DHost.ModeSoftware, "viewport-software-scale");
@@ -225,17 +226,17 @@ class Program {
         Check(host.Scale.MaxPixels == Viewport3DHost.DefaultMaxPixels, "viewport-default-budget");
         host.SoftwareScale = 1.0f;
         host.Scale.MaxPixels = 1200;
-        GuiRuntime.FillRect(sid, 0, 0, w, h, unchecked((int)0xFF00FF00));
+        softCv.FillRect(0, 0, w, h, unchecked((int)0xFF00FF00));
         host.Render(sid, 40, 30, 80, 60, scene);
         Check(host.SoftwareTarget.Width == 40 && host.SoftwareTarget.Height == 30, "viewport-budget-size");
         Check(Math.Abs(host.LastSoftwareScale - 0.5f) < 1e-3f, "viewport-budget-last-scale");
-        int bc = GuiRuntime.ReadPixel(sid, 80, 60);
+        int bc = Canvas.ReadPixel(sid, 80, 60);
         Check(R(bc) > B(bc), "viewport-budget-scene-visible");
-        Check(GuiRuntime.ReadPixel(sid, 118, 88) != unchecked((int)0xFF00FF00), "viewport-budget-fills-rect");
-        Check(GuiRuntime.ReadPixel(sid, 5, 5) == unchecked((int)0xFF00FF00) && GuiRuntime.ReadPixel(sid, 121, 91) == unchecked((int)0xFF00FF00), "viewport-budget-outside-untouched");
+        Check(Canvas.ReadPixel(sid, 118, 88) != unchecked((int)0xFF00FF00), "viewport-budget-fills-rect");
+        Check(Canvas.ReadPixel(sid, 5, 5) == unchecked((int)0xFF00FF00) && Canvas.ReadPixel(sid, 121, 91) == unchecked((int)0xFF00FF00), "viewport-budget-outside-untouched");
         host.Dispose();
         soft.Dispose();
-        GuiRuntime.DestroySurface(sid);
+        softCv.Destroy();
     }
 
     static int Main() {

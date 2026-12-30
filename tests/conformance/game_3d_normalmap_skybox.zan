@@ -1,8 +1,8 @@
 using System;
+using Zan.Game;
 using System.Numerics;
 using System.Text;
 using Zan.Gui;
-using Zan.Gui.Graphics;
 using Zan.Game.Graphics;
 using Zan.Game.Render3D;
 using Zan.Game.Assets;
@@ -10,7 +10,7 @@ using Zan.Game.Assets;
 namespace Conf;
 
 class Game3DNormalMapSkyboxTest {
-    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return GuiRuntime.ReadPixel(surfaceId, x, y); }
+    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return Canvas.ReadPixel(surfaceId, x, y); }
 
     private static Mesh3D MakeQuad(float halfW, float halfH) {
         Mesh3D m = new Mesh3D();

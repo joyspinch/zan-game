@@ -1,14 +1,14 @@
 using System;
+using Zan.Game;
 using System.Collections.Generic;
 using Zan.Gui;
-using Zan.Gui.Graphics;
 using Zan.Game.Graphics;
 using Zan.Game.Render3D;
 
 namespace Conf;
 
 class Game3DRainRipplesTiltShiftLodTest {
-    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return GuiRuntime.ReadPixel(surfaceId, x, y); }
+    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return Canvas.ReadPixel(surfaceId, x, y); }
 
     static int AbsInt(int v) { return v < 0 ? -v : v; }
 

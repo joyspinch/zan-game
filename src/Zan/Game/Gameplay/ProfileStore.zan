@@ -139,11 +139,13 @@ public class ProfileStore {
             if (File.Exists(this.path + ".bak")) {
                 try {
                     File.Move(this.path + ".bak", this.path);
+                    this.lastError = "存档替换失败：已从备份恢复原档。";
                 } catch (Exception _bakEx) {
-                    // 备份还原异常忽略
+                    this.lastError = "存档替换失败且备份还原失败：备份保留于 .bak。";
                 }
+            } else {
+                this.lastError = "存档替换失败：原档未变更。";
             }
-            this.lastError = "存档替换失败：原档已保留。";
             return false;
         }
         return true;

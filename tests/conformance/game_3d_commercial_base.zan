@@ -1,9 +1,9 @@
 using System;
+using Zan.Game;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
 using Zan.Gui;
-using Zan.Gui.Graphics;
 using Zan.Game.Animation;
 using Zan.Game.Assets;
 using Zan.Game.Graphics;
@@ -12,7 +12,7 @@ using Zan.Game.Render3D;
 namespace Conf;
 
 class Game3DCommercialBaseTest {
-    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return GuiRuntime.ReadPixel(surfaceId, x, y); }
+    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return Canvas.ReadPixel(surfaceId, x, y); }
 
     private static void WriteU32(List<byte> buf, uint v) {
         buf.Add((byte)(v & 255u));

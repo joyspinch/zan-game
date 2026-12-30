@@ -1,13 +1,13 @@
 using System;
+using Zan.Game;
 using Zan.Gui;
-using Zan.Gui.Graphics;
 using Zan.Game.Graphics;
 using Zan.Game.Render3D;
 
 namespace Conf;
 
 class Game3DVelvetSheenLensDistortMatrixTest {
-    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return GuiRuntime.ReadPixel(surfaceId, x, y); }
+    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return Canvas.ReadPixel(surfaceId, x, y); }
 
     static int RedOf(int argb) { return (argb >> 16) & 255; }
     static int BlueOf(int argb) { return argb & 255; }

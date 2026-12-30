@@ -1,6 +1,6 @@
 using System;
+using Zan.Game;
 using Zan.Gui;
-using Zan.Gui.Graphics;
 using Zan.Game.Graphics;
 using Zan.Game.Render3D;
 
@@ -8,7 +8,7 @@ namespace Conf;
 
 // Non-tiled lights use uniforms through 16 and a data texture for 17 to 64.
 class GamePointLights16Test {
-    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return GuiRuntime.ReadPixel(surfaceId, x, y); }
+    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return Canvas.ReadPixel(surfaceId, x, y); }
     private static int Lum(int c) { return (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255)) / 3; }
 
     static int Shoot(Canvas cv, int floor, Mat4 vp, int count, float litX) {

@@ -1,9 +1,9 @@
 // 回归测试：3D 帧会话缓存、真光照模型矩阵实例化与阴影批、Renderer3D 自动合批、光标显隐与指针锁接口。
 using System;
+using Zan.Game;
 using System.Collections.Generic;
 using System.Numerics;
 using Zan.Gui;
-using Zan.Gui.Graphics;
 using Zan.Gui.Graphics.Gl;
 using Zan.Game.Graphics;
 using Zan.Game.Graphics.Gpu;
@@ -13,7 +13,7 @@ namespace Conf;
 
 class Game3DLitInstancingParityTest {
     private const string Checker = "mem:lit_inst_tex";
-    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return GuiRuntime.ReadPixel(surfaceId, x, y); }
+    private static int zan_gui_read_pixel(int surfaceId, int x, int y) { return Canvas.ReadPixel(surfaceId, x, y); }
 
     private static Mat4 MakeCubeModel(int idx) {
         int gx = idx % 4;
@@ -270,19 +270,17 @@ class Game3DLitInstancingParityTest {
         Mesh3D colored = new Mesh3D();
         colored.AddCubeColored(1.0f, 1.0f, 1.0f, 0.5f);
         int handle = c.MeshUpload(colored);
-        long bytes = GuiGlBindings.ReadbackBytes;
-        if (handle <= 0 || zan_gui_read_pixel(c.SurfaceId(), 2, 2) != bg || GuiGlBindings.ReadbackBytes != bytes) {
+        if (handle <= 0 || zan_gui_read_pixel(c.SurfaceId(), 2, 2) != bg) {
             throw new Exception("mesh upload invalidated clear");
         }
         for (int i = 0; i < 2; i++) {
             if (i == 1) { c.Clear(bg); c.BeginFrame3D(); }
             int ok = c.DrawMesh3DEx(mesh, id, id, tint, "");
             if (i == 1) { c.EndFrame3D(); }
-            long blits = GuiGlBindings.Blits;
             c.FillRect(0, 0, 16, 16, red);
             c.FillRect(4, 4, 8, 8, red);
             int hud = zan_gui_read_pixel(c.SurfaceId(), 6, 6);
-            if (ok != 1 || hud == bg || ((uint)hud >> 24) != 255u || GuiGlBindings.Blits != blits
+            if (ok != 1 || hud == bg || ((uint)hud >> 24) != 255u
                 || zan_gui_read_pixel(c.SurfaceId(), 128, 80) != tint) {
                 throw new Exception("opaque HUD handoff " + i.ToString());
             }

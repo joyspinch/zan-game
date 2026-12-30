@@ -1,7 +1,7 @@
 using System;
+using Zan.Game;
 using System.Numerics;
 using Zan.Gui;
-using Zan.Gui.Graphics;
 using Zan.Game.Graphics;
 using Zan.Game.Graphics.Gpu;
 using Zan.Game.Render3D;
@@ -158,7 +158,7 @@ public class Program {
     static void TestGpuViewport() {
         Canvas.SetBackend(1);
         Canvas cv = new Canvas(320, 180);
-        if (GuiRuntime.RenderBackend() != "gl") {
+        if (Canvas.Backend() != "gl") {
             cv.Destroy();
             return;
         }
@@ -203,11 +203,11 @@ public class Program {
             Check(!GameGpuRenderer.ScaledTargetActive(sid), "scaled-target-closed " + pass.ToString());
             Check(Near(r.LastRenderScale, 0.5f, 0.001f), "last-scale " + pass.ToString());
             // 视口外 2D 内容不经重采样、逐像素不变（含紧贴视口边的一列）
-            Check(GuiRuntime.ReadPixel(sid, 10, 90) == Argb(255, 0, 0), "outside-untouched " + pass.ToString());
-            Check(GuiRuntime.ReadPixel(sid, 158, 30) == Argb(255, 0, 0), "outside-edge-untouched " + pass.ToString());
+            Check(Canvas.ReadPixel(sid, 10, 90) == Argb(255, 0, 0), "outside-untouched " + pass.ToString());
+            Check(Canvas.ReadPixel(sid, 158, 30) == Argb(255, 0, 0), "outside-edge-untouched " + pass.ToString());
             // 视口内：背景保留（缩小再放大的纯色仍是红），中心是立方体
-            Check(IsRed(GuiRuntime.ReadPixel(sid, 166, 6)), "inside-background-kept " + pass.ToString());
-            Check(!IsRed(GuiRuntime.ReadPixel(sid, 240, 90)), "inside-cube-drawn " + pass.ToString());
+            Check(IsRed(Canvas.ReadPixel(sid, 166, 6)), "inside-background-kept " + pass.ToString());
+            Check(!IsRed(Canvas.ReadPixel(sid, 240, 90)), "inside-cube-drawn " + pass.ToString());
         }
         c.Lod = new LodGroup3D(0.0f, 100.0f);
         c.Lod.AddLevel(4.0f, cube);
