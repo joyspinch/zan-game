@@ -1,0 +1,5 @@
+using System.Collections.Generic;
+
+namespace Zan.Game.Net;
+
+public delegate void ReplayFrameFn(int frameIndex, List<PlayerCommand> commands);

@@ -1,11 +1,5 @@
 using System;
-using System.Collections.Generic;
 using Zan.Drawing.Imaging;
-using System.Numerics;
-using Zan.Game.Animation;
-using Zan.Game.Combat3D;
-using Zan.Game.Graphics;
-using Zan.Game.Render3D;
 
 namespace Zan.Game.Assets;
 

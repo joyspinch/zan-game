@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Numerics;
-using Zan.Game.Animation;
 
 namespace Zan.Game.Combat3D;
 

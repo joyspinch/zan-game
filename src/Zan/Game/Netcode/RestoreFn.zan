@@ -1,0 +1,4 @@
+
+namespace Zan.Game.Netcode;
+
+public delegate void RestoreFn(byte[] buf);

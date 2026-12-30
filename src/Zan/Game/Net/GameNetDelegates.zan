@@ -1,7 +1,4 @@
-using System.Collections.Generic;
-using System;
 
 namespace Zan.Game.Net;
 
 public delegate void LogicTickFn(int frameIndex, FrameBucket bucket);
-public delegate void ReplayFrameFn(int frameIndex, List<PlayerCommand> commands);

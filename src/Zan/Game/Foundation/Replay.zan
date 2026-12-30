@@ -130,5 +130,3 @@ public class Replay {
     }
 }
 
-// 机器人的输入策略：按帧号与确定性随机源给出本帧输入（同一种子同一输入流）。
-public delegate int ReplayInputPolicy(DeterministicRandom rng, int frame);

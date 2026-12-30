@@ -1,6 +1,4 @@
-using System;
 
 namespace Zan.Game.Core;
 
 public delegate void AudioTransitionFn(int fadeOutMs, int fadeInMs);
-public delegate void SortedRenderFn(int entityId, int entityType, double footY);

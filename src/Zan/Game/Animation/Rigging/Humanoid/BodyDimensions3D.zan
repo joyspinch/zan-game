@@ -1,7 +1,4 @@
 using System;
-using System.Numerics;
-using Zan.Game.Animation;
-using Zan.Game.Animation.Rigging;
 
 namespace Zan.Game.Animation.Rigging.Humanoid;
 

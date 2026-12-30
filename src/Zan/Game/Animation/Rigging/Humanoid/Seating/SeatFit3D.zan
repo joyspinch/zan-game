@@ -1,6 +1,4 @@
-using System;
 using System.Numerics;
-using Zan.Game.Animation.Rigging.Humanoid;
 
 namespace Zan.Game.Animation.Rigging.Humanoid.Seating;
 
