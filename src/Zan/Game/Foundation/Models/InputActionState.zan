@@ -6,7 +6,7 @@ namespace Zan.Game.Foundation;
 // Set 只在按下的转换沿置位，之后保持锁存，直到 BeginFrame 清除，
 // 因此每帧开头必须调用一次 BeginFrame 才能读到正确的边沿。
 public class InputActionState {
-    public string name;
+    public string? name;
     public bool down;
     public bool pressed;
     public bool released;
@@ -21,7 +21,7 @@ public class InputActionState {
     }
 
     // 动作名，即创建时的标识符。
-    public string Name() { return this.name; }
+    public string Name() { return this.name!; }
 
     // 当前是否处于按住状态（持续为 true，非边沿）。
     public bool Down() { return this.down; }

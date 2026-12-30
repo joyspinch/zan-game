@@ -19,10 +19,10 @@ public sealed class ReferencePart3D {
         int n=chain.Length;
         int[] tips=new int[n-1]; float[] radii=new float[n-1];
         for (int i=0; i<n; i++) {
-            Bone curBone = bones.At(chain[i]);
+            Bone? curBone = bones.At(chain[i]);
             if (curBone==null) { throw new ArgumentException("Missing part joint"); }
             if (i==0) { continue; }
-            Bone prevBone = bones.At(chain[i-1]);
+            Bone? prevBone = bones.At(chain[i-1]);
             if (curBone.Parent==chain[i-1]) { tips[i-1]=chain[i]; }
             else if (prevBone!=null && prevBone.Parent==chain[i]) { tips[i-1]=chain[i-1]; }
             else { throw new ArgumentException("Part must follow adjacent joints"); }

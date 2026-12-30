@@ -10,7 +10,7 @@ internal sealed class Clip3DScratch {
     public List<Vec3> PolyB;
 
     private static int poolLock = 0;
-    private static Clip3DScratch cached = null;
+    private static Clip3DScratch? cached = null;
 
     public Clip3DScratch() {
         this.PolyA = new List<Vec3>();
@@ -18,7 +18,7 @@ internal sealed class Clip3DScratch {
     }
 
     public static Clip3DScratch Rent(out bool pooled) {
-        Clip3DScratch ws = null;
+        Clip3DScratch? ws = null;
         if (Atomic.CompareExchangeBool(ref Clip3DScratch.poolLock, 0, 1, MemoryOrder.Acquire, MemoryOrder.Relaxed)) {
             if (Clip3DScratch.cached == null) {
                 Clip3DScratch.cached = new Clip3DScratch();
@@ -29,9 +29,9 @@ internal sealed class Clip3DScratch {
             ws = new Clip3DScratch();
             pooled = false;
         }
-        ws.PolyA.Clear();
-        ws.PolyB.Clear();
-        return ws;
+        ws!.PolyA.Clear();
+        ws!.PolyB.Clear();
+        return ws!;
     }
 
     public static void Return(bool pooled) {

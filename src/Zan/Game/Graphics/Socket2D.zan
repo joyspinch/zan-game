@@ -6,7 +6,7 @@ namespace Zan.Game.Graphics;
 // 用于在角色的特定部位（如右手持枪点、左手持盾点、头顶血条、背部背包、脚底光环）挂接
 // 独立单体贴图、粒子发射器或 UI 元素，支持 8 朝向下独立或对称偏移与前后层级（Z-Order）。
 public class Socket2D {
-    public string name;
+    public string? name;
     public int[] offsetX;       // 8 个朝向下的 X 偏移（相对于角色基准锚点，例如脚底中心）
     public int[] offsetY;       // 8 个朝向下的 Y 偏移
     public int[] zOrderOffset;  // 8 个朝向下的层深偏置（正数在人物身前，负数在人物背后）

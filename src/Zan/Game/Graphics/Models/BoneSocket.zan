@@ -4,7 +4,7 @@ namespace Zan.Game.Graphics;
 
 // 3D 骨骼挂点（Bone Socket），用于在角色手部挂载武器、背部挂载翅膀或头顶定位血条。
 public class BoneSocket {
-    public string name;
+    public string? name;
     public double localX;
     public double localY;
     public double localZ;

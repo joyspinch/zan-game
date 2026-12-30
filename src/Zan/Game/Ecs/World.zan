@@ -145,7 +145,7 @@ public class World {
     }
 
     // 取系统（按加入顺序）。
-    public System SystemAt(int index) {
+    public System? SystemAt(int index) {
         if (index < 0 || index >= this.systems.Count) { return null; }
         return this.systems[index];
     }

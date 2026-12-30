@@ -8,7 +8,7 @@ namespace Zan.Game.Profiler;
 // 偶发尖刺；两者都高 = 稳定的开销。
 public class Hotspot {
     // 分段名。
-    public string name;
+    public string? name;
     // 出现过的帧数。
     public int framesPresent;
     // 被计到的总次数（同名分段在多帧里累计）。

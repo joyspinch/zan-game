@@ -21,7 +21,7 @@ public sealed class EnvelopeBinder3D {
         invLength2 = new float[n]; radii = new float[n]; bones = new int[n];
         bool[] used = new bool[rig.Count()];
         for (int i = 0; i < n; i++) {
-            Bone child = rig.At(tips[i]);
+            Bone? child = rig.At(tips[i]);
             if (child == null || child.Parent < 0 || used[tips[i]] || radius[i] <= 0.0f || !float.IsFinite(radius[i])) {
                 throw new ArgumentException("Invalid or duplicate envelope");
             }

@@ -29,9 +29,9 @@ public class StaticMeshBvh3D {
     private int[] hotMaterials;    // 每槽位 1 int
     private int[] origTriIds;      // 槽位 -> 原始三角形 ID 映射
     // 运行时开关三角形（可开的门、可破坏掩体）：关掉的槽位把热数据挪到远处并退化，查询自然跳过；备份用于重新打开
-    private bool[] slotOff;
-    private int[] rawToSlot;
-    private float[] offBackup;     // 每槽位 15 float：9 热三角 + 6 包围盒
+    private bool[]? slotOff;
+    private int[]? rawToSlot;
+    private float[]? offBackup; // 每槽位 15 float：9 热三角 + 6 包围盒
 
     // 4-Wide SIMD QBVH 扁平数组
     // qBounds 每节点 24 float（SoA）：minX[4], minY[4], minZ[4], maxX[4], maxY[4], maxZ[4]
@@ -711,7 +711,7 @@ public class StaticMeshBvh3D {
 
     // 最近命中射线检测（4-Wide SIMD QBVH + 寄存器驻留最近子节点 + 预重排边向量 Möller–Trumbore）。
     public bool RaycastEx(Vector3 origin, Vector3 direction, float maxDistance,
-                          bool cullBackface, BvhQueryScratch scratch, out MeshRayHit3D hit) {
+                          bool cullBackface, BvhQueryScratch? scratch, out MeshRayHit3D hit) {
         hit = new MeshRayHit3D();
         hit.Hit = false;
         hit.TriangleIndex = -1;
@@ -1240,7 +1240,7 @@ public class StaticMeshBvh3D {
 
     // 胶囊体连续碰撞扫掠检测（4-Wide Minkowski 射线盒精确扫掠剪枝 + 近前远后排序）。
     public bool SweepCapsuleEx(Vector3 p0, Vector3 p1, float radius, Vector3 delta,
-                               BvhQueryScratch scratch, out SweepHit3D hit) {
+                               BvhQueryScratch? scratch, out SweepHit3D hit) {
         hit = new SweepHit3D();
         hit.Hit = false;
         hit.Fraction = 1.0f;
@@ -1452,7 +1452,7 @@ public class StaticMeshBvh3D {
 
     // 静态胶囊体穿透解算（4-Wide SIMD 重叠检测 + 无锁栈帧遍历）。
     public bool OverlapCapsuleDepenetrate(Vector3 p0, Vector3 p1, float radius,
-                                          BvhQueryScratch scratch, out Vector3 totalPushOut) {
+                                          BvhQueryScratch? scratch, out Vector3 totalPushOut) {
         totalPushOut = Vector3.Zero;
         if (!this.built) { this.Build(); }
         if (this.qNodeCount <= 0 || radius < 0.0f) { return false; }

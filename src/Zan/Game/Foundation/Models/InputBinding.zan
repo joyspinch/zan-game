@@ -4,7 +4,7 @@ namespace Zan.Game.Foundation;
 
 // 一个"动作-按键"绑定项；用静态 Key 工厂创建。
 public class InputBinding {
-    public string action;
+    public string action = "";
     public int key;
     public bool down;
 

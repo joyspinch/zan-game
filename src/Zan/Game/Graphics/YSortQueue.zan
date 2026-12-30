@@ -14,9 +14,9 @@ public class YSortQueue {
     public int[] tags;          // 自定义标签或额外 Z-Order 偏置
 
     // 复用归并排序辅助缓冲（大批量时惰性分配一次，稳态零 GC）
-    private int[] scratchIds;
-    private double[] scratchYs;
-    private int[] scratchTags;
+    private int[]? scratchIds;
+    private double[]? scratchYs;
+    private int[]? scratchTags;
 
     public YSortQueue(int capacity) {
         int cap = capacity > 0 ? capacity : 256;
@@ -83,12 +83,12 @@ public class YSortQueue {
         }
 
         // 自底向上稳定归并
-        int[] srcIds = this.entityIds;
-        double[] srcYs = this.sortYs;
-        int[] srcTags = this.tags;
-        int[] dstIds = this.scratchIds;
-        double[] dstYs = this.scratchYs;
-        int[] dstTags = this.scratchTags;
+        int[]? srcIds = this.entityIds;
+        double[]? srcYs = this.sortYs;
+        int[]? srcTags = this.tags;
+        int[]? dstIds = this.scratchIds;
+        double[]? dstYs = this.scratchYs;
+        int[]? dstTags = this.scratchTags;
 
         int width = run;
         while (width < count) {
@@ -131,9 +131,9 @@ public class YSortQueue {
                     k = k + 1;
                 }
             }
-            int[] tmpIds = srcIds; srcIds = dstIds; dstIds = tmpIds;
-            double[] tmpYs = srcYs; srcYs = dstYs; dstYs = tmpYs;
-            int[] tmpTags = srcTags; srcTags = dstTags; dstTags = tmpTags;
+            int[]? tmpIds = srcIds; srcIds = dstIds; dstIds = tmpIds;
+            double[]? tmpYs = srcYs; srcYs = dstYs; dstYs = tmpYs;
+            int[]? tmpTags = srcTags; srcTags = dstTags; dstTags = tmpTags;
             width = width * 2;
         }
 

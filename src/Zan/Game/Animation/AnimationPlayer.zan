@@ -16,7 +16,7 @@ namespace Zan.Game.Animation;
 // **并发**：非线程安全（与骨架同属主循环状态）。
 public class AnimationPlayer {
     private Skeleton skeleton;
-    private AnimationClip clip;
+    private AnimationClip? clip;
     private float time;
     private float speed;
     private bool playing;
@@ -73,12 +73,12 @@ public class AnimationPlayer {
     public void ApplyNow() {
         if (this.clip == null) { return; }
         this.EnsurePoses();
-        this.clip.ApplyTo(this.skeleton, this.time, this.poses);
+        this.clip!.ApplyTo(this.skeleton, this.time, this.poses);
     }
 
     // 推进一帧（可取负数：倒放）。
     private void ClampTime() {
-        float duration = this.clip.Duration;
+        float duration = this.clip!.Duration;
         if (duration <= 0.0f) {
             this.time = 0.0f;
             this.playing = false;

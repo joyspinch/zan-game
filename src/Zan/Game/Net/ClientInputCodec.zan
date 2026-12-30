@@ -21,7 +21,7 @@ public static class ClientInputCodec {
         return FRAME_BYTES;
     }
 
-    public static byte[] Encode(ClientInputCmd cmd) {
+    public static byte[]? Encode(ClientInputCmd cmd) {
         if (cmd == null) { return new byte[0]; }
         byte[] buf = new byte[FRAME_BYTES];
         EncodeInto(cmd, buf);
@@ -41,7 +41,7 @@ public static class ClientInputCodec {
         return true;
     }
 
-    public static ClientInputCmd Decode(byte[] data) {
+    public static ClientInputCmd? Decode(byte[] data) {
         if (data == null || data.Length < FRAME_BYTES) { return null; }
         if (ReadI32(data, 0) != MAGIC) { return null; }
         return new ClientInputCmd(

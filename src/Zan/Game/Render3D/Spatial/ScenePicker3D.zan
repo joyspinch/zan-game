@@ -5,15 +5,15 @@ namespace Zan.Game.Render3D;
 
 // 3D 场景树拾取器：遍历层级世界矩阵并用缩放后包围球求交，返回最近的可点击节点。
 public static class ScenePicker3D {
-    public static ScenePickHit Pick(SceneNode root, Ray3D ray) {
+    public static ScenePickHit? Pick(SceneNode root, Ray3D ray) {
         if (root == null || ray == null) { return null; }
-        ScenePickHit best = null;
+        ScenePickHit? best = null;
         Mat4 identity = Mat4.Identity();
         PickRecursive(root, identity, ray, ref best);
         return best;
     }
 
-    public static ScenePickHit PickScreen(SceneNode root, int screenX, int screenY,
+    public static ScenePickHit? PickScreen(SceneNode root, int screenX, int screenY,
                                           int viewportW, int viewportH, Camera3D camera) {
         if (root == null || camera == null) { return null; }
         Ray3D ray = Raycast3D.ScreenPointToRay(screenX, screenY, viewportW, viewportH, camera);
@@ -27,7 +27,7 @@ public static class ScenePicker3D {
         return (float)Math.Sqrt((double)(x * x + y * y + z * z));
     }
 
-    private static void PickRecursive(SceneNode node, Mat4 parentWorld, Ray3D ray, ref ScenePickHit best) {
+    private static void PickRecursive(SceneNode node, Mat4 parentWorld, Ray3D ray, ref ScenePickHit? best) {
         if (node == null || !node.Visible) { return; }
         Mat4 local = new Mat4();
         RenderTransform.WriteModelMatrix(ref local, node.Local);

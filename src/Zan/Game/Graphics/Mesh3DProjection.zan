@@ -23,8 +23,8 @@ public class Mesh3DProjection {
     public double cachedSin;
 
     // 动作交叉融合（CrossFade）
-    public Animation3DTrack currentTrack;
-    public Animation3DTrack fadeTrack;
+    public Animation3DTrack? currentTrack;
+    public Animation3DTrack? fadeTrack;
     public double crossFadeDuration;
     public double invCrossFadeDuration;
     public double crossFadeElapsed;
@@ -133,7 +133,7 @@ public class Mesh3DProjection {
         Animation3DTrack next = Animation3DTrack.Create(newClipName, duration, speed, loop);
         if (currentTrack == null || fadeTime <= 0.001) {
             currentTrack = next;
-            currentTrack.Weight = 1.0;
+            currentTrack!.Weight = 1.0;
             fadeTrack = null;
             isFading = false;
         } else {
@@ -182,7 +182,7 @@ public class Mesh3DProjection {
                 isFading = false;
                 fadeTrack = null;
             }
-            currentTrack.Weight = alpha;
+            currentTrack!.Weight = alpha;
             if (fadeTrack != null) {
                 fadeTrack.Weight = 1.0 - alpha;
                 fadeTrack.Advance(dt);

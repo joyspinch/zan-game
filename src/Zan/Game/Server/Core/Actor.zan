@@ -9,7 +9,7 @@ public class Actor {
     public long id;
     public int actorType;
     public Mailbox mailbox;
-    public weak ActorSystem system;
+    public weak ActorSystem? system;
     public bool isAlive;
 
     public Actor(long id, int actorType) {
@@ -38,13 +38,13 @@ public class Actor {
             return false;
         }
         ActorMessage msg = ActorMessage.Create(msgType, this.id, targetId, data);
-        return this.system.Send(msg);
+        return this.system!.Send(msg);
     }
 
     // 销毁自身
     public void KillSelf() {
         if (this.system != null) {
-            this.system.Kill(this.id);
+            this.system!.Kill(this.id);
         }
     }
 }

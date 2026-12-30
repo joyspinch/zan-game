@@ -70,7 +70,7 @@ public class Room {
         return false;
     }
 
-    public RoomMember FindMember(long playerId) {
+    public RoomMember? FindMember(long playerId) {
         for (int i = 0; i < this.memberCount; i = i + 1) {
             RoomMember m = this.members[i];
             if (m != null && m.playerId == playerId) {
@@ -81,7 +81,7 @@ public class Room {
     }
 
     public bool SetReady(long playerId, bool ready) {
-        RoomMember m = this.FindMember(playerId);
+        RoomMember? m = this.FindMember(playerId);
         if (m == null || this.state != STATE_WAITING) {
             return false;
         }
@@ -135,7 +135,7 @@ public class Room {
         for (int i = 0; i < this.memberCount; i = i + 1) {
             RoomMember m = this.members[i];
             if (m != null && m.isOnline) {
-                Session s = sessionMgr.GetByPlayerId(m.playerId);
+                Session? s = sessionMgr.GetByPlayerId(m.playerId);
                 if (s != null && s.IsActive()) {
                     s.EnqueueOutbox(packet);
                     sent = sent + 1;
@@ -152,7 +152,7 @@ public class Room {
         for (int i = 0; i < this.memberCount; i = i + 1) {
             RoomMember m = this.members[i];
             if (m != null && m.isOnline && m.playerId != excludePlayerId) {
-                Session s = sessionMgr.GetByPlayerId(m.playerId);
+                Session? s = sessionMgr.GetByPlayerId(m.playerId);
                 if (s != null && s.IsActive()) {
                     s.EnqueueOutbox(packet);
                     sent = sent + 1;

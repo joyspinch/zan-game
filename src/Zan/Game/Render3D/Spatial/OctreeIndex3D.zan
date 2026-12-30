@@ -38,7 +38,7 @@ public class OctreeIndex3D {
         OctreeEntry3D entry;
         if (!this.entryById.TryGetValue(entityId, out entry)) { return false; }
         this.entryById.Remove(entityId);
-        OctreeNode3D owner = entry.Owner;
+        OctreeNode3D? owner = entry.Owner;
         if (owner != null) {
             int last = owner.Items.Count - 1;
             for (int i = 0; i <= last; i = i + 1) {
@@ -66,7 +66,7 @@ public class OctreeIndex3D {
         }
         OctreeEntry3D entry;
         if (this.entryById.TryGetValue(entityId, out entry)) {
-            OctreeNode3D owner = entry.Owner;
+            OctreeNode3D? owner = entry.Owner;
             if (owner != null && owner.Bounds.Contains(newBounds)
                 && (owner.Children == null || this.FitChildIndex(owner, newBounds) < 0)) {
                 entry.Bounds = newBounds;
@@ -236,7 +236,7 @@ internal class OctreeNode3D {
     public Aabb3D Bounds;
     public int Depth;
     public List<OctreeEntry3D> Items;
-    public List<OctreeNode3D> Children;
+    public List<OctreeNode3D>? Children;
 
     public OctreeNode3D(Aabb3D bounds, int depth) {
         this.Bounds = bounds;

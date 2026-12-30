@@ -8,7 +8,7 @@ public class ActorMessage {
     public long senderId;
     public long targetId;
     public int seq;
-    public byte[] data;
+    public byte[]? data;
     public int dataLength;
 
     public ActorMessage() {

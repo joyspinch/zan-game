@@ -91,7 +91,7 @@ internal sealed class OwnTex3D {
 }
 
 internal sealed class TexCacheEntry {
-    public string Key;
+    public string Key = "";
     public nint BitmapPtr;
     public ulong Serial;
     public uint Tex;

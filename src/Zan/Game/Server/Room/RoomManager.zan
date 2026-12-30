@@ -25,7 +25,7 @@ public class RoomManager {
         return this.count;
     }
 
-    public Room CreateRoom(long roomId, int maxMembers) {
+    public Room? CreateRoom(long roomId, int maxMembers) {
         if (roomId <= 0L || this.GetRoom(roomId) != null) {
             return null;
         }
@@ -38,7 +38,7 @@ public class RoomManager {
         return r;
     }
 
-    public Room GetRoom(long roomId) {
+    public Room? GetRoom(long roomId) {
         int idx = -1;
         if (this.idToIndex.TryGetValue(roomId, out idx) && idx >= 0 && idx < this.count) {
             Room r = this.rooms[idx];
@@ -50,7 +50,7 @@ public class RoomManager {
     }
 
     // 寻找可直接加入的等待中房间（快速匹配）
-    public Room FindMatchableRoom() {
+    public Room? FindMatchableRoom() {
         for (int i = 0; i < this.count; i = i + 1) {
             Room r = this.rooms[i];
             if (r != null && r.state == Room.STATE_WAITING && !r.IsFull()) {

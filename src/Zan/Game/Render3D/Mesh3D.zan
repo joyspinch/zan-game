@@ -4,8 +4,8 @@ namespace Zan.Game.Render3D;
 
 // 构建、合并和同步上传共用连续存储。只有公开数组快照才复制，Reset 保留容量。
 internal sealed class MeshBuffer {
-    public float[] Vertices;
-    public ushort[] Indices;
+    public float[] Vertices = new float[0];
+    public ushort[] Indices = new ushort[0];
     public int Floats;
     public int Count;
 

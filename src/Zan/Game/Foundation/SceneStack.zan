@@ -25,7 +25,7 @@ public class SceneStack {
 
     // 弹出栈顶场景（收到 Exit）并返回它；下层场景收到 Resume。
     // 栈空时返回 null 且无副作用。
-    public IGameScene Pop() {
+    public IGameScene? Pop() {
         if (this.scenes.Count == 0) { return null; }
         int index = this.scenes.Count - 1;
         IGameScene scene = this.scenes[index];
@@ -44,7 +44,7 @@ public class SceneStack {
     }
 
     // 当前栈顶场景；栈空返回 null。
-    public IGameScene Current() {
+    public IGameScene? Current() {
         if (this.scenes.Count == 0) { return null; }
         return this.scenes[this.scenes.Count - 1];
     }
@@ -54,13 +54,13 @@ public class SceneStack {
 
     // 把固定步长更新转发给栈顶场景（栈空时忽略）。
     public void FixedUpdate(int deltaMilliseconds) {
-        IGameScene scene = this.Current();
+        IGameScene? scene = this.Current();
         if (scene != null) { scene.FixedUpdate(deltaMilliseconds); }
     }
 
     // 把每帧更新转发给栈顶场景（栈空时忽略）。
     public void Update(int deltaMilliseconds) {
-        IGameScene scene = this.Current();
+        IGameScene? scene = this.Current();
         if (scene != null) { scene.Update(deltaMilliseconds); }
     }
 

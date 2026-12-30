@@ -6,19 +6,19 @@ namespace Zan.Game.Animation;
 
 // 预烘焙扁平骨骼动作轨道（连续数组 + 预归一化四元数 + 预计算时间跨度倒数 + O(log K) 二分检索，采样期零除法零超越函数）。
 internal class BakedBoneTrack {
-    public float[] PosTimes;
-    public float[] PosInvSpans;
-    public Vector3[] PosValues;
+    public float[] PosTimes = new float[0];
+    public float[] PosInvSpans = new float[0];
+    public Vector3[] PosValues = new Vector3[0];
 
-    public float[] RotTimes;
-    public float[] RotInvSpans;
-    public Quaternion[] RotValues;
+    public float[] RotTimes = new float[0];
+    public float[] RotInvSpans = new float[0];
+    public Quaternion[] RotValues = new Quaternion[0];
 
-    public float[] SclTimes;
-    public float[] SclInvSpans;
-    public Vector3[] SclValues;
+    public float[] SclTimes = new float[0];
+    public float[] SclInvSpans = new float[0];
+    public Vector3[] SclValues = new Vector3[0];
 
-    public static BakedBoneTrack FromTrack(AnimationTrack src) {
+    public static BakedBoneTrack? FromTrack(AnimationTrack? src) {
         if (src == null) { return null; }
         BakedBoneTrack b = new BakedBoneTrack();
 

@@ -7,13 +7,13 @@ namespace Zan.Game.Profiler;
 // "这个分段在帧里一共花了多少"排序，不是按"最长的那一次"排序，所以必须合并。
 public class ScopeSample {
     // 分段名（账单里的 scope=）。
-    public string name;
+    public string? name;
     // 该帧内这个分段的累计耗时（毫秒）。
     public double ms;
     // 该帧内这个分段被计了多少次。
     public int calls;
 
-    public ScopeSample(string name, double ms) {
+    public ScopeSample(string? name, double ms) {
         this.name = name;
         this.ms = ms;
         this.calls = 1;

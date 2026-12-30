@@ -11,7 +11,7 @@ namespace Zan.Game.Render3D;
 public class SkinnedDraw {
     public int Mesh;
     public Mat4 Model;
-    public float[] Bones;
+    public float[] Bones = new float[0];
     public int BoneCount;
     public int Tint;
     public bool ShadowOnly;

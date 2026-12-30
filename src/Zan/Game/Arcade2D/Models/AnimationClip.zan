@@ -5,7 +5,7 @@ namespace Zan.Game.Arcade2D;
 // 有序动画帧序列，附带名称与是否循环标记。
 // 通过 Add 链式追加帧。
 public class AnimationClip {
-    public string name;
+    public string? name;
     public bool loop;
     public List<AnimationFrame> frames;
 
@@ -31,7 +31,7 @@ public class AnimationClip {
     }
 
     // 片段名称（构造时传入的标识字符串）。
-    public string Name() { return this.name; }
+    public string Name() { return this.name!; }
     // 是否循环播放。
     public bool Loop() { return this.loop; }
     // 已追加的帧数。

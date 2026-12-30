@@ -32,7 +32,7 @@ public class FloatTextLayer {
 
     public int DroppedCount() { return this.dropped; }
 
-    public FloatText At(int i) {
+    public FloatText? At(int i) {
         if (i < 0 || i >= this.pool.Count) { return null; }
         return this.pool[i];
     }
@@ -45,9 +45,9 @@ public class FloatTextLayer {
         this.activeCount = 0;
     }
 
-    public FloatText Spawn(string text, double x, double y, double duration,
+    public FloatText? Spawn(string text, double x, double y, double duration,
                            double rise, double scale, int r, int g, int b) {
-        FloatText slot = null;
+        FloatText? slot = null;
         for (int i = 0; i < this.pool.Count; i = i + 1) {
             FloatText t = this.pool[i];
             if (t != null && !t.active) { slot = t; break; }
@@ -81,28 +81,28 @@ public class FloatTextLayer {
 
     public FloatText Spawn3D(string text, double x, double y, double z, double duration,
                              double riseY, double scale, int r, int g, int b) {
-        FloatText slot = this.Spawn(text, x, y, duration, riseY, scale, r, g, b);
+        FloatText? slot = this.Spawn(text, x, y, duration, riseY, scale, r, g, b);
         if (slot != null) {
             slot.z = z;
             slot.vz = 0.0;
         }
-        return slot;
+        return slot!;
     }
 
     public FloatText SpawnDamage(string text, double x, double y) {
-        return this.Spawn(text, x, y, 0.9, -60.0, 1.0, 235, 70, 70);
+        return this.Spawn(text, x, y, 0.9, -60.0, 1.0, 235, 70, 70)!;
     }
 
     public FloatText SpawnHeal(string text, double x, double y) {
-        return this.Spawn(text, x, y, 0.9, -60.0, 1.0, 90, 220, 120);
+        return this.Spawn(text, x, y, 0.9, -60.0, 1.0, 90, 220, 120)!;
     }
 
     public FloatText SpawnGold(string text, double x, double y) {
-        return this.Spawn(text, x, y, 1.1, -45.0, 1.1, 250, 205, 90);
+        return this.Spawn(text, x, y, 1.1, -45.0, 1.1, 250, 205, 90)!;
     }
 
     public FloatText SpawnCombo(string text, double x, double y) {
-        return this.Spawn(text, x, y, 1.4, -35.0, 1.6, 255, 170, 60);
+        return this.Spawn(text, x, y, 1.4, -35.0, 1.6, 255, 170, 60)!;
     }
 
     public void Step(double dt) {

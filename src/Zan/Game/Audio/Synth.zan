@@ -31,7 +31,7 @@ public class Synth {
 
         AudioBuffer buf = new AudioBuffer(sr, ch, frames + releaseFrames);
 
-        BiquadFilter filter = options.filter;
+        BiquadFilter? filter = options.filter;
         if (filter != null) {
             filter.Reset();
         }

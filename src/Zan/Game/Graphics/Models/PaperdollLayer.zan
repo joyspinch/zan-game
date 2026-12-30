@@ -4,7 +4,7 @@ namespace Zan.Game.Graphics;
 
 // 纸娃娃独立挂件层（如：身体、服饰、武器、翅膀、头饰）。
 public class PaperdollLayer {
-    public string name;
+    public string? name;
     public SpriteSheet sheet;
     public bool is5DirMode;
     public bool visible;

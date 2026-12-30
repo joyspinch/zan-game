@@ -15,9 +15,9 @@ namespace Zan.Game.Data;
 // 需要同一套加载与校验，所以它进包而不是留在某个项目里。
 public class DataTable {
     // 表来源（文件路径或逻辑名）：错误信息靠它定位。
-    string name = "";
+    string? name = "";
     // 表头列名（校验表结构用）。
-    List<string> header = new List<string>();
+    List<string>? header = new List<string>();
     // 全部行（公开：调用方要能遍历，也能改一列再跑一遍）。
     public List<DataRow> rows = new List<DataRow>();
     Dictionary<string, DataRow> index = new Dictionary<string, DataRow>();
@@ -25,7 +25,7 @@ public class DataTable {
 
     public string Name { get { return name; } }
     // 表头列名。
-    public List<string> Header() { return this.header; }
+    public List<string> Header() { return this.header!; }
     // 行数。
     public int Count() { return this.rows.Count; }
     // 第 index 行（按文件顺序）。
@@ -34,15 +34,15 @@ public class DataTable {
     public List<DataRow> Rows() { return this.rows; }
 
     // 按 id 找行：找不到返回 null。
-    public DataRow Find(string id) {
-        DataRow row = null;
+    public DataRow? Find(string id) {
+        DataRow row;
         if (id == null || !this.index.TryGetValue(id, out row)) { return null; }
         return row;
     }
 
     // 按 id 找行：找不到抛异常（关键 id 建议用这个）。
     public DataRow Get(string id) {
-        DataRow row = this.Find(id);
+        DataRow? row = this.Find(id);
         if (row == null) { throw new Exception(this.name + ": unknown id " + id); }
         return row;
     }
@@ -94,10 +94,10 @@ public class DataTable {
         try { parsed = Csv.Parse(text); }
         catch (Exception error) { throw new Exception(source + ": malformed CSV (" + error.Message + ")"); }
         if (parsed.RowCount() < 1) { throw new Exception(source + ": empty table"); }
-        List<string> header = parsed.Header();
-        for (int i = 0; i < header.Count; i = i + 1) {
+        List<string>? header = parsed.Header();
+        for (int i = 0; i < header!.Count; i = i + 1) {
             if (header[i] == "") { throw new Exception(source + ": empty header column " + Convert.ToString(i + 1)); }
-            for (int j = i + 1; j < header.Count; j = j + 1) {
+            for (int j = i + 1; j < header!.Count; j = j + 1) {
                 if (header[i] == header[j]) {
                     throw new Exception(source + ": duplicate header column " + header[i]);
                 }
@@ -107,7 +107,7 @@ public class DataTable {
         DataTable table = new DataTable();
         table.name = source;
         table.header = header;
-        int headerCount = header.Count;
+        int headerCount = header!.Count;
         int rowCount = parsed.RowCount();
         for (int r = 0; r < rowCount; r = r + 1) {
             string place = source + ": row " + Convert.ToString(r + 2);

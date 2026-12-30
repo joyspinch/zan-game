@@ -70,7 +70,7 @@ public class TiledMap {
     }
 
     // 根据名称获取瓦片图层
-    public TileLayer GetLayer(string name) {
+    public TileLayer? GetLayer(string name) {
         for (int i = 0; i < tileLayers.Count; i = i + 1) {
             if (tileLayers[i] != null && tileLayers[i].Name() == name) {
                 return tileLayers[i];
@@ -80,7 +80,7 @@ public class TiledMap {
     }
 
     // 根据名称查找单个关卡对象
-    public TiledObject GetObject(string name) {
+    public TiledObject? GetObject(string name) {
         for (int i = 0; i < objects.Count; i = i + 1) {
             if (objects[i] != null && objects[i].name == name) {
                 return objects[i];
@@ -102,7 +102,7 @@ public class TiledMap {
 
     // 一键提取指定图层的合并碰撞盒（利用 TileLayer 贪心矩形合并算法）
     public List<Rect2> GenerateLayerColliders(string layerName, int solidTileId) {
-        TileLayer layer = GetLayer(layerName);
+        TileLayer? layer = GetLayer(layerName);
         if (layer == null) {
             return new List<Rect2>();
         }

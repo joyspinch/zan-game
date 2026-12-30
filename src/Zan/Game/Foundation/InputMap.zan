@@ -24,7 +24,7 @@ public class InputMap {
     }
 
     // 取动作状态，不存在则先创建（首次查询即注册，O(1) 哈希查找）。
-    public InputActionState EnsureAction(string name) {
+    public InputActionState? EnsureAction(string name) {
         if (name != null) {
             InputActionState existing;
             if (this.actionMap.TryGetValue(name, out existing)) {
@@ -43,7 +43,7 @@ public class InputMap {
         return state;
     }
 
-    private InputActionState FindAction(string action) {
+    private InputActionState? FindAction(string action) {
         if (action == null) { return null; }
         InputActionState found;
         if (this.actionMap.TryGetValue(action, out found)) { return found; }
@@ -91,36 +91,36 @@ public class InputMap {
                 down = true;
             }
         }
-        this.EnsureAction(action).Set(down, down ? 1.0 : 0.0);
+        this.EnsureAction(action)!.Set(down, down ? 1.0 : 0.0);
     }
 
     // 直接设置动作状态：触摸、手柄、AI 等非键盘输入的入口，
     // amount 为模拟量强度（键盘路径固定 1.0）。
     public void SetAction(string action, bool down, double amount) {
-        this.EnsureAction(action).Set(down, amount);
+        this.EnsureAction(action)!.Set(down, amount);
     }
 
     // 动作当前是否按住；未注册的动作返回 false。
     public bool Down(string action) {
-        InputActionState st = this.FindAction(action);
+        InputActionState? st = this.FindAction(action);
         return st != null && st.Down();
     }
 
     // 动作本帧是否按下过（边沿，锁存到 BeginFrame）。
     public bool Pressed(string action) {
-        InputActionState st = this.FindAction(action);
+        InputActionState? st = this.FindAction(action);
         return st != null && st.Pressed();
     }
 
     // 动作本帧是否抬起过（边沿，锁存到 BeginFrame）。
     public bool Released(string action) {
-        InputActionState st = this.FindAction(action);
+        InputActionState? st = this.FindAction(action);
         return st != null && st.Released();
     }
 
     // 动作的模拟量强度；未注册的动作返回 0。
     public double Value(string action) {
-        InputActionState st = this.FindAction(action);
+        InputActionState? st = this.FindAction(action);
         if (st == null) { return 0.0; }
         return st.Value();
     }
@@ -132,7 +132,7 @@ public class InputMap {
             if (binding.Down()) {
                 binding.SetDown(false);
             }
-            InputActionState st = this.FindAction(binding.Action());
+            InputActionState? st = this.FindAction(binding.Action());
             if (st != null && st.Down()) {
                 st.Set(false, 0.0);
             }

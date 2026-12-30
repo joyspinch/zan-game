@@ -17,7 +17,7 @@ public class TrailRibbon3D {
     private RibbonNode3D[] ring;
     private int head;
     private int nodeCount;
-    private Mesh3D reusableMesh;
+    private Mesh3D? reusableMesh;
 
     public TrailRibbon3D(int maxNodes, float lifetimeSec, float minStepDist,
                          float startWidth, float endWidth) {
@@ -94,10 +94,10 @@ public class TrailRibbon3D {
     public Mesh3D BuildRibbonMesh(Vector3 viewNormal) {
         if (this.reusableMesh == null) { this.reusableMesh = new Mesh3D(); }
         this.BuildRibbonMeshInto(viewNormal, this.reusableMesh);
-        return this.reusableMesh;
+        return this.reusableMesh!;
     }
 
-    public void BuildRibbonMeshInto(Vector3 viewNormal, Mesh3D mesh) {
+    public void BuildRibbonMeshInto(Vector3 viewNormal, Mesh3D? mesh) {
         if (mesh == null) { return; }
         mesh.Reset();
         int n = this.nodeCount;

@@ -18,7 +18,7 @@ public class ReplayResult {
     public string rule = "";
     public string message = "";
     // 实际跑出来的回放（录制 / 模糊测试的产物；失败时即可提交为回归用例）
-    public ReplayLog log;
+    public ReplayLog? log;
 
     public string Describe() {
         if (this.ok) { return "ok"; }

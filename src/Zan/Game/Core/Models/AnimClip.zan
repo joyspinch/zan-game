@@ -36,7 +36,7 @@ public class AnimClip {
     }
 
     // 解析 `.anim` JSON 文档；不是该格式则返回 null。
-    public static AnimClip ParseJson(string json) {
+    public static AnimClip? ParseJson(string json) {
         JsonValue v = JsonValue.ParseLenient(json);
         if (v == null || !v.IsObject()) { return null; }
         int lm = 1;
@@ -56,7 +56,7 @@ public class AnimClip {
     public const long MaxFileBytes = 16777216L; // 16 MiB
 
     // 从磁盘上的 `.anim` 文件加载片段（失败返回 null）。
-    public static AnimClip Load(string path) {
+    public static AnimClip? Load(string path) {
         if (path == null || path.Length == 0) { return null; }
         try {
             if (File.zan_embed_has(path) == 0) {

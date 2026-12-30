@@ -157,12 +157,12 @@ public class VirtualStick {
 
     public void Update(TouchRouter router) {
         if (router == null || !this.CustomVisible) { this.Reset(); return; }
-        TouchPoint tp = this.Active ? router.FindById(this.PointerId) : null;
+        TouchPoint? tp = this.Active ? router.FindById(this.PointerId) : null;
         if (tp == null || tp.OwnerTag != this.OwnerTag || !tp.IsActive()) {
             this.Reset();
             int cap = router.Capacity();
             for (int i = 0; i < cap; i = i + 1) {
-                TouchPoint cand = router.At(i);
+                TouchPoint? cand = router.At(i);
                 if (cand != null && cand.IsDownEdge() && cand.OwnerTag == 0 && this.HitStart(cand.X, cand.Y)) {
                     if (router.Capture(cand.Id, this.OwnerTag)) {
                         this.Active = true;

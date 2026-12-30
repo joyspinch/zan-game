@@ -14,7 +14,7 @@ internal sealed class GridSearchScratch {
     public OpenHeap Open;
 
     private static int poolLock = 0;
-    private static GridSearchScratch cached = null;
+    private static GridSearchScratch? cached = null;
 
     public GridSearchScratch() {
         this.Stamps = new int[0];
@@ -27,7 +27,7 @@ internal sealed class GridSearchScratch {
     }
 
     public static GridSearchScratch Rent(int total, bool needClosedCost, out bool pooled) {
-        GridSearchScratch ws = null;
+        GridSearchScratch? ws = null;
         if (Atomic.CompareExchangeBool(ref GridSearchScratch.poolLock, 0, 1, MemoryOrder.Acquire, MemoryOrder.Relaxed)) {
             if (GridSearchScratch.cached == null) {
                 GridSearchScratch.cached = new GridSearchScratch();
@@ -38,8 +38,8 @@ internal sealed class GridSearchScratch {
             ws = new GridSearchScratch();
             pooled = false;
         }
-        ws.Prepare(total, needClosedCost);
-        return ws;
+        ws!.Prepare(total, needClosedCost);
+        return ws!;
     }
 
     public static void Return(bool pooled) {

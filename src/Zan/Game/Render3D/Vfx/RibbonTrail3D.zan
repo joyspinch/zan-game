@@ -17,7 +17,7 @@ public class RibbonTrail3D {
     private TrailSample3D[] ring;
     private int ringHead;
     private int ringCount;
-    private Mesh3D reusableMesh;
+    private Mesh3D? reusableMesh;
 
     public RibbonTrail3D(float lifetimeSec, float headWidth, float tailWidth, int maxPoints) {
         this.LifetimeSec = lifetimeSec > 0.01f ? lifetimeSec : 0.4f;
@@ -117,11 +117,11 @@ public class RibbonTrail3D {
     public Mesh3D BuildMesh(Vector3 cameraPos, float r, float g, float b) {
         if (this.reusableMesh == null) { this.reusableMesh = new Mesh3D(); }
         this.BuildMeshInto(cameraPos, r, g, b, this.reusableMesh);
-        return this.reusableMesh;
+        return this.reusableMesh!;
     }
 
     // 零分配填充面向相机的顶点色丝带网格到调用方 Mesh3D。
-    public void BuildMeshInto(Vector3 cameraPos, float r, float g, float b, Mesh3D mesh) {
+    public void BuildMeshInto(Vector3 cameraPos, float r, float g, float b, Mesh3D? mesh) {
         if (mesh == null) { return; }
         mesh.Reset();
         int n = this.ringCount;

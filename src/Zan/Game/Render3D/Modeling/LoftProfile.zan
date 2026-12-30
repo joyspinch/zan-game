@@ -30,7 +30,7 @@ public sealed class LoftProfile {
     // Approximate organic forms with a uniform cubic B-spline in height.
     // Interior stations can move. Keep the original interpolant for hard
     // edges, measured panels, and rings shared by two different parts.
-    private double[] controls;
+    private double[] controls = new double[0];
     public LoftProfile Softened(int intervals) {
         if (intervals<2 || intervals>65535) { throw new ArgumentException("Invalid spline resolution"); }
         LoftProfile copy=new LoftProfile(data);

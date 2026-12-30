@@ -14,7 +14,7 @@ public class LevelStitcher {
         // 高（格）。
         public int height;
         // 瓦片数据（行优先，index = y * width + x）。
-        public int[] tiles;
+        public int[]? tiles;
         // 四个接口的出口标签（null = 该方向没有接口）。
         public string[] exits;
 
@@ -34,7 +34,7 @@ public class LevelStitcher {
         // 总高。
         public int height;
         // 瓦片数据（行优先）。
-        public int[] tiles;
+        public int[]? tiles;
         // 用了哪些子地图（按顺序）。
         public List<string> order;
         // 失败原因（成功时为空）。
@@ -104,7 +104,7 @@ public class LevelStitcher {
         result.width = totalWidth;
         result.height = maxHeight;
         result.tiles = new int[totalWidth * maxHeight];
-        for (int i = 0; i < result.tiles.Length; i = i + 1) { result.tiles[i] = -1; }
+        for (int i = 0; i < result.tiles!.Length; i = i + 1) { result.tiles[i] = -1; }
 
         int xOffset = 0;
         for (int i = 0; i < order.Count; i = i + 1) {
@@ -112,9 +112,9 @@ public class LevelStitcher {
             for (int y = 0; y < c.height; y = y + 1) {
                 for (int x = 0; x < c.width; x = x + 1) {
                     int src = y * c.width + x;
-                    if (src >= c.tiles.Length) { continue; }
+                    if (src >= c.tiles!.Length) { continue; }
                     int dst = y * (totalWidth) + (xOffset + x);
-                    if (dst < 0 || dst >= result.tiles.Length) { continue; }
+                    if (dst < 0 || dst >= result.tiles!.Length) { continue; }
                     result.tiles[dst] = c.tiles[src];
                 }
             }

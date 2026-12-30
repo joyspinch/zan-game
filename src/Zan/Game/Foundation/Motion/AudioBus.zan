@@ -30,8 +30,8 @@ public class AudioBus {
     public bool voiceMuted;
 
     // BGM 淡入淡出状态
-    public AudioVoice currentBgmVoice;
-    public AudioClip pendingBgmClip;
+    public AudioVoice? currentBgmVoice;
+    public AudioClip? pendingBgmClip;
     public int fadeOutDurationMs;
     public int fadeInDurationMs;
     public int fadeElapsedMs;
@@ -159,7 +159,7 @@ public class AudioBus {
     // 停止当前 BGM。
     public void StopBgm() {
         if (this.currentBgmVoice != null) {
-            this.currentBgmVoice.Stop();
+            this.currentBgmVoice!.Stop();
             this.currentBgmVoice = null;
         }
         this.fadePhase = 0;
@@ -269,7 +269,7 @@ public class AudioBus {
     }
 
     // 播放一次性音效，带防爆音限频过滤。
-    public AudioVoice PlaySfxThrottled(string sfxKey, AudioClip clip, int cooldownMs, double gain) {
+    public AudioVoice? PlaySfxThrottled(string sfxKey, AudioClip clip, int cooldownMs, double gain) {
         if (!this.CanPlaySfx(sfxKey, cooldownMs)) {
             return null;
         }
@@ -292,7 +292,7 @@ public class AudioBus {
                 this.bgmVolume = this.fadeTargetGain;
                 this.ApplyBgmVoiceGain();
 
-                if (this.pendingBgmClip != null && this.pendingBgmClip.IsValid()) {
+                if (this.pendingBgmClip != null && this.pendingBgmClip!.IsValid()) {
                     // 进入淡入阶段
                     this.StopBgm();
                     this.fadePhase = 2;
@@ -300,7 +300,7 @@ public class AudioBus {
                     this.fadeStartGain = 0.0;
                     this.fadeTargetGain = this.crossFadeTargetGain;
                     this.bgmVolume = 0.0;
-                    this.currentBgmVoice = this.pendingBgmClip.PlayLooping(0.0);
+                    this.currentBgmVoice = this.pendingBgmClip!.PlayLooping(0.0);
                     this.pendingBgmClip = null;
                 } else {
                     this.pendingBgmClip = null;
@@ -349,9 +349,9 @@ public class AudioBus {
     }
 
     public void ApplyBgmVoiceGain() {
-        if (this.currentBgmVoice != null && this.currentBgmVoice.IsPlaying()) {
+        if (this.currentBgmVoice != null && this.currentBgmVoice!.IsPlaying()) {
             double eff = this.EffectiveGain(AudioChannel.Bgm, 1.0);
-            this.currentBgmVoice.SetGain(eff);
+            this.currentBgmVoice!.SetGain(eff);
         }
     }
 }

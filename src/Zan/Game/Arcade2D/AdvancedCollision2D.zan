@@ -204,7 +204,7 @@ public class AdvancedCollision2D {
     }
 
     // 计算点 P 到线段 AB 的最近投影点。
-    public static Vector2 ClosestPointOnSegment(
+    public static Vector2? ClosestPointOnSegment(
         double px, double py,
         double ax, double ay,
         double bx, double by
@@ -263,7 +263,7 @@ public class AdvancedCollision2D {
     }
 
     // 便捷版本：若两线段相交返回交点 Vector2，否则返回 null（未命中零分配）。
-    public static Vector2 FindSegmentIntersection(
+    public static Vector2? FindSegmentIntersection(
         double ax1, double ay1, double ax2, double ay2,
         double bx1, double by1, double bx2, double by2
     ) {

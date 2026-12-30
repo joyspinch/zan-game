@@ -45,9 +45,9 @@ public class AnimationClip {
     public int TrackCount() { return this.order.Count; }
 
     // 取轨道（没有返回 null）。
-    public AnimationTrack Track(string boneName) {
+    public AnimationTrack? Track(string boneName) {
         if (boneName == null) { return null; }
-        AnimationTrack t = null;
+        AnimationTrack t;
         if (!this.tracks.TryGetValue(boneName, out t)) { return null; }
         return t;
     }
@@ -57,7 +57,7 @@ public class AnimationClip {
         if (boneName == null || boneName == "") {
             throw new AnimationException("track bone name must not be empty");
         }
-        AnimationTrack existing = this.Track(boneName);
+        AnimationTrack? existing = this.Track(boneName);
         if (existing != null) { return existing; }
         AnimationTrack t = new AnimationTrack(boneName);
         this.tracks.Add(boneName, t);
@@ -106,11 +106,12 @@ public class AnimationClip {
             : new AnimationTrack[count];
         for (int i = 0; i < count; i = i + 1) {
             Bone b = bones[i];
-            AnimationTrack trk = null;
+            AnimationTrack? trk = null;
             if (b != null && b.Name != null) {
-                this.tracks.TryGetValue(b.Name, out trk);
+                AnimationTrack trkTmp;
+                if (this.tracks.TryGetValue(b.Name, out trkTmp)) { trk = trkTmp; }
             }
-            map[i] = trk;
+            map[i] = trk!;
         }
         skeleton.cachedClipId = this.clipId;
         skeleton.cachedClipVer = this.trackVersion;

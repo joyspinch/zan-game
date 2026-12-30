@@ -22,7 +22,7 @@ public class AssetEntryState {
     // 清单里的路径。
     public string path;
     // 内容。
-    public byte[] data;
+    public byte[]? data;
     // 字节数。
     public long size;
     // 外部引用计数。

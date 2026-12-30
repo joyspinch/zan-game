@@ -67,10 +67,10 @@ public class SfxBank {
 
     // 程序化合成一个音效并以 name 入库（见 SfxPresets）。设备不可用时
     // 不合成——无头环境零开销。返回是否入库。
-    public bool AddSynth(string name, SynthOptions recipe) {
+    public bool AddSynth(string name, SynthOptions? recipe) {
         if (!this.deviceOk || name == null || recipe == null) { return false; }
         try {
-            byte[] wav = Wav.WriteBytes16(Synth.Render(recipe));
+            byte[]? wav = Wav.WriteBytes16(Synth.Render(recipe));
             if (wav == null) { return false; }
             return this.Put(name, AudioClip.LoadWavFromMem(wav.ToStr(0, wav.Length), wav.Length));
         } catch (Exception _ex) {
@@ -80,9 +80,9 @@ public class SfxBank {
     }
 
     // 入库一个有效采样；同名旧采样先释放（重复 LoadAll/AddSynth 不泄漏句柄）。
-    bool Put(string name, AudioClip c) {
+    bool Put(string name, AudioClip? c) {
         if (name == null || c == null || !c.IsValid()) { return false; }
-        AudioClip old = null;
+        AudioClip old;
         if (this.clips.TryGetValue(name, out old) && old != null) {
             old.Close();
         }
@@ -108,8 +108,8 @@ public class SfxBank {
     }
 
     // 磁盘优先 + 内嵌兜底地加载一个 WAV。
-    public static AudioClip LoadWav(string rel) {
-        AudioClip c = null;
+    public static AudioClip? LoadWav(string rel) {
+        AudioClip? c = null;
         try {
             string p = Assets.Find(rel);
             c = AudioClip.LoadWav(p);
@@ -138,7 +138,7 @@ public class SfxBank {
     // 播一个音效（指定增益与限频；冷却期内不重复响）。
     public void Play(string name, double gain, int cooldownMs) {
         if (!this.deviceOk || name == null) { return; }
-        AudioClip c = null;
+        AudioClip c;
         if (!this.clips.TryGetValue(name, out c)) { return; }
         if (c == null || !c.IsValid()) { return; }
         if (this.bus != null) {

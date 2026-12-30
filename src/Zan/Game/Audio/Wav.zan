@@ -16,9 +16,9 @@ public class Wav {
     public const long MaxFileBytes = 268435456L;
 
     // 读一个 WAV 文件。
-    public static AudioBuffer ReadFile(string path) {
+    public static AudioBuffer? ReadFile(string? path) {
         if (path == null || path == "") { return null; }
-        byte[] data = null;
+        byte[]? data = null;
         try {
             if (System.IO.File.zan_embed_has(path) == 0) {
                 if (!System.IO.File.Exists(path)) { return null; }
@@ -33,7 +33,7 @@ public class Wav {
     }
 
     // 从字节读一个 WAV。
-    public static AudioBuffer ReadBytes(byte[] data) {
+    public static AudioBuffer? ReadBytes(byte[]? data) {
         if (data == null || data.Length < 44) { return null; }
         // RIFF 头
         if (!Matches(data, 0, "RIFF")) { return null; }
@@ -150,7 +150,7 @@ public class Wav {
     }
 
     // 把缓冲导出成 16 位 PCM 的 WAV 字节。
-    public static byte[] WriteBytes16(AudioBuffer buf) {
+    public static byte[]? WriteBytes16(AudioBuffer buf) {
         if (buf == null) { return null; }
         int dataSize = buf.count * 2;
         int riffSize = 36 + dataSize;
@@ -183,7 +183,7 @@ public class Wav {
     }
 
     // 把缓冲导出成 32 位浮点 PCM 的 WAV 字节。
-    public static byte[] WriteBytesFloat32(AudioBuffer buf) {
+    public static byte[]? WriteBytesFloat32(AudioBuffer buf) {
         if (buf == null) { return null; }
         int dataSize = buf.count * 4;
         int riffSize = 36 + dataSize;

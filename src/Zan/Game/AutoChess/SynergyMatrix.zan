@@ -8,7 +8,7 @@ namespace Zan.Game.AutoChess;
 // 羁绊档位判定、上场同名英雄羁绊去重（Deduplication）以及各阶加成解算。
 public class SynergyMatrix {
     public class SynergyDef {
-        public string name;
+        public string? name;
         public int[] thresholds;   // 档位门槛，例如 [2, 4, 6]
         public int[] bonusValues;  // 各档位加成数值，例如 [15, 35, 70]
 
@@ -52,12 +52,12 @@ public class SynergyMatrix {
     }
 
     public class SynergyResult {
-        public string synergyName;
+        public string? synergyName;
         public int heroCount;      // 有效去重后的人数
         public int tier;           // 当前激活阶数 (0 表示未激活)
         public int bonusValue;     // 当前加成值
 
-        public SynergyResult(string name, int count, int tier, int bonus) {
+        public SynergyResult(string? name, int count, int tier, int bonus) {
             this.synergyName = name;
             this.heroCount = count;
             this.tier = tier;

@@ -15,7 +15,7 @@ public class GltfModel {
     public List<GltfTextureInfo> Textures;
     public List<GltfSceneNode> Nodes;
     public List<AnimationClip> Animations;
-    public Skeleton Skeleton;
+    public Skeleton? Skeleton;
     public int[] JointNodeIndices;
     public int[] JointToSkeletonMap;
     public float[] InverseBindMatrices;
@@ -41,7 +41,7 @@ public class GltfModel {
     public int AnimationCount { get { return this.Animations.Count; } }
 
     // 递推计算指定场景节点的世界变换（含父链 TRS 组合，带防环步数上限）。
-    public Transform3D ComputeNodeWorldTransform(int nodeIndex) {
+    public Transform3D? ComputeNodeWorldTransform(int nodeIndex) {
         if (nodeIndex < 0 || nodeIndex >= this.Nodes.Count) { return Transform3D.Identity; }
         Transform3D acc = this.Nodes[nodeIndex].LocalTransform;
         int p = this.Nodes[nodeIndex].ParentIndex;
@@ -55,7 +55,7 @@ public class GltfModel {
     }
 
     // 按名称查找动画片段；未找到返回 null。
-    public AnimationClip FindAnimation(string name) {
+    public AnimationClip? FindAnimation(string name) {
         if (name == null) { return null; }
         for (int i = 0; i < this.Animations.Count; i = i + 1) {
             if (this.Animations[i].Name == name) { return this.Animations[i]; }
@@ -122,8 +122,8 @@ public class GltfModel {
                     GltfPrimitive gp = this.Primitives[pi];
                     if (gp != null && !gp.IsSkinned && gp.Mesh != null && gp.MeshIndex == mIdx) {
                         added = added + bvh.AddIndexedTriangles(
-                            gp.Mesh.VertexArray(), gp.Mesh.StrideFloats(), gp.Mesh.VertexCount(),
-                            gp.Mesh.IndexArray(), world, defaultMaterialId);
+                            gp.Mesh!.VertexArray(), gp.Mesh!.StrideFloats(), gp.Mesh!.VertexCount(),
+                            gp.Mesh!.IndexArray(), world, defaultMaterialId);
                     }
                 }
             }
@@ -133,8 +133,8 @@ public class GltfModel {
                 GltfPrimitive gp = this.Primitives[pi];
                 if (gp != null && !gp.IsSkinned && gp.Mesh != null) {
                     added = added + bvh.AddIndexedTriangles(
-                        gp.Mesh.VertexArray(), gp.Mesh.StrideFloats(), gp.Mesh.VertexCount(),
-                        gp.Mesh.IndexArray(), rootTransform, defaultMaterialId);
+                        gp.Mesh!.VertexArray(), gp.Mesh!.StrideFloats(), gp.Mesh!.VertexCount(),
+                        gp.Mesh!.IndexArray(), rootTransform, defaultMaterialId);
                 }
             }
         }

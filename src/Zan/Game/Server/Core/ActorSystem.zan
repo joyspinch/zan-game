@@ -103,7 +103,7 @@ public class ActorSystem : IDisposable {
     }
 
     // O(1) 查询 Actor
-    public Actor Get(long actorId) {
+    public Actor? Get(long actorId) {
         int idx = -1;
         if (this.idToIndex.TryGetValue(actorId, out idx) && idx >= 0 && idx < this.count) {
             Actor a = this.actors[idx];
@@ -119,7 +119,7 @@ public class ActorSystem : IDisposable {
         if (msg == null || msg.targetId == 0L) {
             return false;
         }
-        Actor target = this.Get(msg.targetId);
+        Actor? target = this.Get(msg.targetId);
         if (target == null || !target.isAlive) {
             return false;
         }

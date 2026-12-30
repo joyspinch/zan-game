@@ -43,7 +43,7 @@ public class BoneMask {
         float w = AnimMath.Clamp01(weight);
         this.Weights[rootBoneIndex] = w;
         for (int i = rootBoneIndex + 1; i < count; i = i + 1) {
-            Bone b = skeleton.At(i);
+            Bone? b = skeleton.At(i);
             if (b != null && b.ParentIndex >= 0 && inSubtree[b.ParentIndex]) {
                 inSubtree[i] = true;
                 this.Weights[i] = w;

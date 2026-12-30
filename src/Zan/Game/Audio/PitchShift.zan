@@ -20,7 +20,7 @@ public class PitchShift {
     // 对高频会有混叠（aliasing）。**不做抗混叠滤波**——
     // 那需要先低通再插值，代价是全缓冲拷贝。
     // 采样率不变、只想改播放速度的场景用它。
-    public static AudioBuffer Resample(AudioBuffer src, double ratio) {
+    public static AudioBuffer? Resample(AudioBuffer src, double ratio) {
         if (src == null) { return null; }
         if (ratio <= 0.0001) { return src; }
         int outFrames = (int)((double)src.frames / ratio);
@@ -58,7 +58,7 @@ public class PitchShift {
     //
     // 交叉淡化用等功率（sqrt）而不是线性——线性淡入淡出在叠加时
     // 中间会掉能量（两路都是 0.5 → 0.25），听起来有"空洞"。
-    public static AudioBuffer Shift(AudioBuffer src, double semitones) {
+    public static AudioBuffer? Shift(AudioBuffer src, double semitones) {
         if (src == null) { return null; }
         if (semitones == 0.0) { return src; }
         // 半音 → 频率比 → 采样偏移比
@@ -126,7 +126,7 @@ public class PitchShift {
     }
 
     // 采样率转换（保持时长，音高随之改变——这是"真实"的重采样）。
-    public static AudioBuffer ConvertSampleRate(AudioBuffer src, int newSampleRate) {
+    public static AudioBuffer? ConvertSampleRate(AudioBuffer src, int newSampleRate) {
         if (src == null) { return null; }
         if (newSampleRate <= 0 || newSampleRate == src.sampleRate) { return src; }
         // 步进 = 源率/目标率：降采样时每个输出样本要跨过多个源样本。

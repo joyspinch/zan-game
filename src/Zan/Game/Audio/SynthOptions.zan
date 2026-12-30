@@ -32,7 +32,7 @@ public class SynthOptions {
     // 包络参数。
     public AdsrEnvelope envelope;
     // 滤波（null = 不滤波）。
-    public BiquadFilter filter;
+    public BiquadFilter? filter;
 
     public SynthOptions() {
         this.waveform = Waveform.Sine;

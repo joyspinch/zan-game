@@ -29,7 +29,7 @@ public class Frustum3D {
         return true;
     }
 
-    public static Frustum3D FromVp(Mat4 vp) {
+    public static Frustum3D? FromVp(Mat4 vp) {
         if (vp.IsZero()) { return null; }
         Frustum3D f = new Frustum3D();
         f.UpdateFromVp(vp);

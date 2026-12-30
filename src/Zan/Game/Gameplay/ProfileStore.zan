@@ -113,7 +113,7 @@ public class ProfileStore {
             this.lastError = "存档写入后无法读回，已保留原档。";
             return false;
         }
-        JsonDoc check = null;
+        JsonDoc? check = null;
         try {
             check = JsonDoc.Parse(back);
         } catch (Exception ex) {
@@ -168,7 +168,7 @@ public class ProfileStore {
             this.lastError = "存档读取失败：文件被占用或无权限。";
             return false;
         }
-        JsonValue vals = this.ParseProfileValues(text, "存档", "：已保留原文件，未做覆盖。");
+        JsonValue? vals = this.ParseProfileValues(text, "存档", "：已保留原文件，未做覆盖。");
         if (vals == null) { return false; }
         this.values = vals;
         return true;
@@ -204,7 +204,7 @@ public class ProfileStore {
             this.lastError = "备份存档读取失败。";
             return false;
         }
-        JsonValue vals = this.ParseProfileValues(text, "备份存档", "。");
+        JsonValue? vals = this.ParseProfileValues(text, "备份存档", "。");
         if (vals == null) { return false; }
         this.values = vals;
         try {
@@ -216,8 +216,8 @@ public class ProfileStore {
         return true;
     }
 
-    private JsonValue ParseProfileValues(string text, string label, string suffix) {
-        JsonValue root = null;
+    private JsonValue? ParseProfileValues(string text, string label, string suffix) {
+        JsonValue? root = null;
         try {
             root = JsonValue.Parse(text);
         } catch (Exception ex) {

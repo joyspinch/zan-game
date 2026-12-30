@@ -34,32 +34,32 @@ public class RenderPlan {
     List<RenderItem> pool;
     Dict<string, int> texGroups;
     Mat4 identity;
-    int[] idxA;
-    int[] idxB;
-    int[] orderedIdx;
+    int[] idxA = new int[0];
+    int[] idxB = new int[0];
+    int[] orderedIdx = new int[0];
     int orderedCount;
-    long[] keyA;
-    long[] keyB;
-    int[] radixCounts;
-    byte[] parVis;
-    float[] parDepth;
-    float[] soaMatBuf;
+    long[] keyA = new long[0];
+    long[] keyB = new long[0];
+    int[] radixCounts = new int[0];
+    byte[]? parVis = new byte[0];
+    float[]? parDepth = new float[0];
+    float[]? soaMatBuf;
     const int MatCacheSize = 32;
     const int MatCacheMask = 31;
-    string lastTexKey;
+    string? lastTexKey;
     int lastTexGroup;
-    int[] mcMatId;
-    int[] mcStamp;
-    string[] mcTex;
-    int[] mcTexGrp;
-    bool[] mcMulti;
-    int[] mcAlbedo;
-    int[] mcShadeKey;
-    float[] mcMetallic;
-    float[] mcShininess;
-    bool[] mcHasUpTint;
-    int[] mcUpTint;
-    float[] prepLights;
+    int[]? mcMatId;
+    int[] mcStamp = new int[0];
+    string[]? mcTex;
+    int[] mcTexGrp = new int[0];
+    bool[] mcMulti = new bool[0];
+    int[] mcAlbedo = new int[0];
+    int[] mcShadeKey = new int[0];
+    float[] mcMetallic = new float[0];
+    float[] mcShininess = new float[0];
+    bool[] mcHasUpTint = new bool[0];
+    int[] mcUpTint = new int[0];
+    float[]? prepLights;
     int prepLightCount;
     bool framePostIdentity;
     bool frameAllLightsDir;
@@ -174,8 +174,8 @@ public class RenderPlan {
     }
 
     private void EnsureParallelScratch(int need) {
-        if (this.parVis != null && this.parVis.Length >= need) { return; }
-        long capL = (long)(this.parVis != null ? this.parVis.Length : 64);
+        if (this.parVis != null && this.parVis!.Length >= need) { return; }
+        long capL = (long)(this.parVis != null ? this.parVis!.Length : 64);
         if (capL <= 0L) { capL = 16L; }
         while (capL < (long)(need)) { capL = capL * 2L; }
         if (capL > 2147483647L) { capL = (long)(need); }
@@ -240,8 +240,8 @@ public class RenderPlan {
         float[] effR = world.EffectiveRadius;
         int[] meshKeys = world.MeshKeys;
         byte[] flags = world.Flags;
-        byte[] visArr = this.parVis;
-        float[] depthArr = this.parDepth;
+        byte[]? visArr = this.parVis;
+        float[]? depthArr = this.parDepth;
         nint matBuf = (nint)this.soaMatBuf;
         float camX = this.frameCamX;
         float camY = this.frameCamY;
@@ -445,10 +445,10 @@ public class RenderPlan {
             return;
         }
         int cap = lights.Count * 16;
-        if (this.prepLights == null || this.prepLights.Length < cap) {
+        if (this.prepLights == null || this.prepLights!.Length < cap) {
             this.prepLights = new float[cap < 64 ? 64 : cap];
         }
-        float[] buf = this.prepLights;
+        float[]? buf = this.prepLights;
         int outCount = 0;
         bool allDir = true;
         float upR = 0.0f;
@@ -552,7 +552,7 @@ public class RenderPlan {
                     float ddx = px - this.frameCamX;
                     float ddy = py - this.frameCamY;
                     float ddz = pz - this.frameCamZ;
-                    meshKey = node.Lod.SelectMeshKeySq((ddx * ddx + ddy * ddy + ddz * ddz) * this.frameLodBiasSq);
+                    meshKey = node.Lod!.SelectMeshKeySq((ddx * ddx + ddy * ddy + ddz * ddz) * this.frameLodBiasSq);
                 }
                 if (meshKey > 0) {
                     this.EmitItem(node, meshKey, world, false, px, py, pz, radius, worldRot);
@@ -638,7 +638,7 @@ public class RenderPlan {
             float ddx = px - this.frameCamX;
             float ddy = py - this.frameCamY;
             float ddz = pz - this.frameCamZ;
-            meshKey = node.Lod.SelectMeshKeySq((ddx * ddx + ddy * ddy + ddz * ddz) * this.frameLodBiasSq);
+            meshKey = node.Lod!.SelectMeshKeySq((ddx * ddx + ddy * ddy + ddz * ddz) * this.frameLodBiasSq);
             if (meshKey <= 0) {
                 this.culled = this.culled + 1;
                 return;
@@ -711,7 +711,7 @@ public class RenderPlan {
         float specRed = 0.0f;
         float specGreen = 0.0f;
         float specBlue = 0.0f;
-        float[] buf = this.prepLights;
+        float[]? buf = this.prepLights;
         int count = this.prepLightCount;
         float oneMinusMetallic = 1.0f - metallic;
         for (int i = 0; i < count; i = i + 1) {
@@ -1217,7 +1217,7 @@ public class RenderPlan {
     // 已排序绘制项列表（惰性物化：仅外部显式读取时构造，Renderer3D 热路径直接读 PoolItems + OrderedIndices 免 ARC 开销）。
 
     // 取第 i 个绘制项（越界返回 null）。
-    public RenderItem ItemAt(int index) {
+    public RenderItem? ItemAt(int index) {
         if (index < 0 || index >= this.itemCount) { return null; }
         return this.pool[this.orderedIdx[index]];
     }

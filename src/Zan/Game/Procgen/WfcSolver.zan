@@ -30,17 +30,17 @@ public class WfcSolver {
     // 瓦片索引映射与预计算邻接位掩码（Solve 时构建）。
     private int tileCount;
     private int wordCount;
-    private int[] tileIds;
-    private int[] tileWeights;
-    private long[] allowMasks;      // [tileIdx * 4 * wordCount + dir * wordCount + w]
-    private long[] domainBits;      // [cell * wordCount + w]
-    private int[] domainCounts;     // [cell]
-    private long[] scratchAllowed;  // [wordCount]
-    private int[] propQueue;
-    private bool[] propInQueue;
+    private int[]? tileIds;
+    private int[]? tileWeights;
+    private long[]? allowMasks; // [tileIdx * 4 * wordCount + dir * wordCount + w]
+    private long[]? domainBits; // [cell * wordCount + w]
+    private int[]? domainCounts; // [cell]
+    private long[]? scratchAllowed; // [wordCount]
+    private int[]? propQueue;
+    private bool[]? propInQueue;
     // 确定性最小熵索引堆：仅追踪 1 < domainCounts[c] < tileCount 的收缩前沿，平局按最小格号定序。
-    private int[] entropyHeap;
-    private int[] entropyHeapPos;
+    private int[]? entropyHeap;
+    private int[]? entropyHeapPos;
     private int entropyHeapSize;
     private int uncollapsedCursor;
     // 随机源。
@@ -107,7 +107,7 @@ public class WfcSolver {
     }
 
     // 整张图的瓦片 id（行优先）；未坍缩的格子是 -1。
-    public int[] Result() {
+    public int[]? Result() {
         int cellCount = this.width * this.height;
         int[] outArr = new int[cellCount];
         for (int i = 0; i < cellCount; i = i + 1) {
@@ -118,7 +118,7 @@ public class WfcSolver {
     }
 
     // 某格的候选集。
-    public List<int> DomainOf(int x, int y) {
+    public List<int>? DomainOf(int x, int y) {
         if (x < 0 || y < 0 || x >= this.width || y >= this.height) { return null; }
         if (this.domainBits == null) { return null; }
         int cell = y * this.width + x;
@@ -184,7 +184,7 @@ public class WfcSolver {
         List<WfcTile> validTiles = new List<WfcTile>();
         Dictionary<int, int> idToIdx = new Dictionary<int, int>();
         for (int t = 0; t < rawCount; t = t + 1) {
-            WfcTile tile = this.tiles.Get(t);
+            WfcTile? tile = this.tiles.Get(t);
             if (tile != null) {
                 idToIdx[tile.id] = validTiles.Count;
                 validTiles.Add(tile);
@@ -234,7 +234,7 @@ public class WfcSolver {
         this.domainBits = new long[cellCount * wc];
         this.domainCounts = new int[cellCount];
         this.scratchAllowed = new long[wc];
-        if (this.propQueue == null || this.propQueue.Length < cellCount) {
+        if (this.propQueue == null || this.propQueue!.Length < cellCount) {
             this.propQueue = new int[cellCount];
             this.propInQueue = new bool[cellCount];
             this.entropyHeap = new int[cellCount];
@@ -332,7 +332,7 @@ public class WfcSolver {
         if (this.entropyHeapSize > 0) {
             return this.entropyHeap[0];
         }
-        int cellCount = this.domainCounts.Length;
+        int cellCount = this.domainCounts!.Length;
         while (this.uncollapsedCursor < cellCount && this.domainCounts[this.uncollapsedCursor] <= 1) {
             this.uncollapsedCursor = this.uncollapsedCursor + 1;
         }
@@ -398,8 +398,8 @@ public class WfcSolver {
     private bool Propagate(int startCell) {
         int cellCount = this.width * this.height;
         int wc = this.wordCount;
-        int[] queue = this.propQueue;
-        bool[] inQueue = this.propInQueue;
+        int[]? queue = this.propQueue;
+        bool[]? inQueue = this.propInQueue;
         int head = 0;
         int tail = 0;
         queue[tail] = startCell;

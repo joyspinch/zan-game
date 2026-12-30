@@ -26,11 +26,11 @@ public class GameSaveStore {
     }
 
     // 槽位文件路径。
-    public string PathOf(int slot) {
+    public string? PathOf(int slot) {
         return this.dir + "/" + this.gameId + "_slot" + Convert.ToString(slot) + ".json";
     }
 
-    private string BackupPathOf(int slot) { return this.PathOf(slot) + ".bak"; }
+    private string? BackupPathOf(int slot) { return this.PathOf(slot) + ".bak"; }
 
     public bool Has(int slot) { return File.Exists(this.PathOf(slot)); }
 
@@ -43,13 +43,13 @@ public class GameSaveStore {
         root.PutInt("version", this.version);
         root.PutInt("savedAt", DateTime.GetCurrentUnixMilliseconds());
         root.Put("data", data);
-        string target = this.PathOf(slot);
+        string? target = this.PathOf(slot);
         string tmp = target + ".tmp";
         try {
             Directory.CreateDirectory(this.dir);
             // 旧档留一份备份：正式档写坏时还能读回来。
             if (File.Exists(target)) {
-                string bak = this.BackupPathOf(slot);
+                string? bak = this.BackupPathOf(slot);
                 if (File.Exists(bak)) { File.Delete(bak); }
                 File.Copy(target, bak);
             }
@@ -64,17 +64,17 @@ public class GameSaveStore {
     }
 
     // 读一档。读不到 / 解析失败 / 备份也坏 → 返回 null（当"没有存档"处理）。
-    public JsonValue Load(int slot) {
-        JsonValue root = this.ReadFile(this.PathOf(slot));
+    public JsonValue? Load(int slot) {
+        JsonValue? root = this.ReadFile(this.PathOf(slot));
         if (root == null) { root = this.ReadFile(this.BackupPathOf(slot)); }
         if (root == null) { return null; }
         return root.Get("data");
     }
 
     // 读一档的元信息（时间戳 / 版本），没有则返回 null。
-    public SaveSlotInfo Info(int slot) {
-        JsonValue root = this.ReadFile(this.PathOf(slot));
-        if (root == null) { root = this.ReadFile(this.BackupPathOf(slot)); }
+    public SaveSlotInfo? Info(int slot) {
+        JsonValue? root = this.ReadFile(this.PathOf!(slot));
+        if (root == null) { root = this.ReadFile(this.BackupPathOf!(slot)); }
         if (root == null) { return null; }
         SaveSlotInfo info = new SaveSlotInfo();
         info.Index = slot;
@@ -85,7 +85,7 @@ public class GameSaveStore {
     }
 
     public bool Delete(int slot) {
-        string target = this.PathOf(slot);
+        string? target = this.PathOf(slot);
         if (!File.Exists(target)) { return true; }
         try {
             File.Delete(target);
@@ -97,10 +97,10 @@ public class GameSaveStore {
     }
 
     // 列出 0..count-1 号槽的状态。
-    public List<SaveSlotInfo> Slots(int count) {
+    public List<SaveSlotInfo>? Slots(int count) {
         List<SaveSlotInfo> slots = new List<SaveSlotInfo>();
         for (int i = 0; i < count; i = i + 1) {
-            SaveSlotInfo info = this.Info(i);
+            SaveSlotInfo? info = this.Info(i);
             if (info == null) {
                 info = new SaveSlotInfo();
                 info.Index = i;
@@ -113,7 +113,7 @@ public class GameSaveStore {
         return slots;
     }
 
-    private JsonValue ReadFile(string path) {
+    private JsonValue? ReadFile(string? path) {
         if (!File.Exists(path)) { return null; }
         long size = File.GetSize64(path);
         if (size <= 0L || size > 33554432L) { return null; }
@@ -124,7 +124,7 @@ public class GameSaveStore {
             // 读档文件 I/O 异常
             return null;
         }
-        JsonValue root = null;
+        JsonValue? root = null;
         try {
             root = JsonValue.Parse(text);
         } catch (Exception _ex) {

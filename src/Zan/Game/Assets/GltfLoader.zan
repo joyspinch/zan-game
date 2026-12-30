@@ -28,9 +28,9 @@ public static class GltfLoader {
     private const int MaxBase64UriChars = 357913940; // ~256 MiB decoded
 
     // 从文件路径加载 .glb 或 .gltf。
-    public static GltfModel LoadFile(string path) {
+    public static GltfModel? LoadFile(string path) {
         if (path == null || path == "") { return null; }
-        byte[] data = null;
+        byte[]? data = null;
         try {
             if (File.zan_embed_has(path) == 0) {
                 if (!File.Exists(path)) { return null; }
@@ -47,7 +47,7 @@ public static class GltfLoader {
     }
 
     // 从内存 GLB 字节流加载（JSON chunk 原位零拷贝解析，BIN chunk 单次 NativeMemory.Copy）。
-    public static GltfModel LoadGlb(byte[] glb) {
+    public static GltfModel? LoadGlb(byte[] glb) {
         if (glb == null || glb.Length < 20) { return null; }
         uint magic = ReadU32(glb, 0);
         uint version = ReadU32(glb, 4);
@@ -55,7 +55,7 @@ public static class GltfLoader {
         if (magic != GLB_MAGIC || version != 2u || (long)totalLen > (long)glb.Length) { return null; }
         int jsonOff = -1;
         int jsonLen = 0;
-        byte[] binBytes = null;
+        byte[]? binBytes = null;
         int pos = 12;
         int end = (int)totalLen;
         while (pos + 8 <= end) {
@@ -78,14 +78,14 @@ public static class GltfLoader {
     }
 
     // 从内存 glTF JSON + 可选内嵌 BIN 缓冲加载。
-    public static GltfModel LoadGltfBytes(byte[] jsonBytes, byte[] glbBin, string baseDir) {
+    public static GltfModel? LoadGltfBytes(byte[] jsonBytes, byte[]? glbBin, string baseDir) {
         if (jsonBytes == null || jsonBytes.Length == 0) { return null; }
         JsonDoc doc = JsonDoc.ParseBytes(jsonBytes, 0, jsonBytes.Length);
         if (doc == null) { return null; }
-        return LoadGltfDoc(doc, glbBin, baseDir);
+        return LoadGltfDoc(doc, glbBin!, baseDir);
     }
 
-    private static GltfModel LoadGltfDoc(JsonDoc doc, byte[] glbBin, string baseDir) {
+    private static GltfModel LoadGltfDoc(JsonDoc doc, byte[]? glbBin, string baseDir) {
         List<byte[]> buffers = ParseBuffers(doc, glbBin, baseDir);
         List<GltfBufferView> views = ParseBufferViews(doc);
         List<GltfAccessor> accessors = ParseAccessors(doc);
@@ -102,7 +102,7 @@ public static class GltfLoader {
         return model;
     }
 
-    private static List<byte[]> ParseBuffers(JsonDoc doc, byte[] glbBin, string baseDir) {
+    private static List<byte[]> ParseBuffers(JsonDoc doc, byte[]? glbBin, string baseDir) {
         List<byte[]> result = new List<byte[]>();
         int arr = doc.Get("buffers");
         if (arr < 0) {
@@ -113,7 +113,7 @@ public static class GltfLoader {
         int c = doc.FirstChild(arr);
         for (int i = 0; i < count && c >= 0; i = i + 1) {
             int uriSlot = doc.Get(c, "uri");
-            byte[] buf = null;
+            byte[]? buf = null;
             if (uriSlot < 0) {
                 buf = (i == 0 && glbBin != null) ? glbBin : new byte[0];
             } else { string uri = doc.StrOfSlot(uriSlot); buf = LoadBufferUri(uri, baseDir); }
@@ -329,7 +329,7 @@ public static class GltfLoader {
                 int pCount = doc.Count(prims);
                 int pc = doc.FirstChild(prims);
                 for (int pi = 0; pi < pCount && pc >= 0; pi = pi + 1) {
-                    GltfPrimitive gp = ParsePrimitive(doc, pc, meshName, mi, buffers, views, accessors, jointToSkel);
+                    GltfPrimitive? gp = ParsePrimitive(doc, pc, meshName, mi, buffers, views, accessors, jointToSkel);
                     if (gp != null) { model.Primitives.Add(gp); }
                     pc = doc.NextSibling(pc);
                 }
@@ -346,7 +346,7 @@ public static class GltfLoader {
         return rawJoint >= 0 ? rawJoint : 0;
     }
 
-    private static GltfPrimitive ParsePrimitive(JsonDoc doc, int primSlot, string meshName, int meshIndex,
+    private static GltfPrimitive? ParsePrimitive(JsonDoc doc, int primSlot, string meshName, int meshIndex,
         List<byte[]> buffers, List<GltfBufferView> views, List<GltfAccessor> accessors, int[] jointToSkel) {
         int attrs = doc.Get(primSlot, "attributes");
         if (attrs < 0) { return null; }

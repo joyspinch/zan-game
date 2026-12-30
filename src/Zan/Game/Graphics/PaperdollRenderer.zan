@@ -46,7 +46,7 @@ public class PaperdollRenderer {
     }
 
     // 根据名字获取指定部件层。
-    public PaperdollLayer GetLayer(string name) {
+    public PaperdollLayer? GetLayer(string name) {
         for (int i = 0; i < layerCount; i = i + 1) {
             if (layers[i] != null && layers[i].Name == name) {
                 return layers[i];
@@ -57,7 +57,7 @@ public class PaperdollRenderer {
 
     // 设置部件层可见性（例如隐藏头盔或脱下翅膀）。
     public void SetLayerVisible(string name, bool visible) {
-        PaperdollLayer l = GetLayer(name);
+        PaperdollLayer? l = GetLayer(name);
         if (l != null) {
             l.Visible = visible;
         }
@@ -65,7 +65,7 @@ public class PaperdollRenderer {
 
     // 替换指定部位的图集（实现即时换装换武器）。
     public void SwapLayerSheet(string name, SpriteSheet newSheet) {
-        PaperdollLayer l = GetLayer(name);
+        PaperdollLayer? l = GetLayer(name);
         if (l != null) {
             l.Sheet = newSheet;
         }
@@ -189,7 +189,7 @@ public class PaperdollRenderer {
     }
 
     // 查找指定名称的 2D 挂接点。
-    public Socket2D GetSocket(string name) {
+    public Socket2D? GetSocket(string name) {
         if (name == null) { return null; }
         for (int i = 0; i < socketCount; i = i + 1) {
             if (sockets[i] != null && sockets[i].Name == name) {
@@ -204,7 +204,7 @@ public class PaperdollRenderer {
         outX = rootX;
         outY = rootY;
         outZOrder = 0;
-        Socket2D s = GetSocket(name);
+        Socket2D? s = GetSocket(name);
         if (s == null) { return false; }
         s.ResolvePosition(masterAnimator.Direction, rootX, rootY, out outX, out outY, out outZOrder);
         return true;

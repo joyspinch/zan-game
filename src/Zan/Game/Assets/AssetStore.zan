@@ -114,7 +114,7 @@ public class AssetStore {
         if (wasLoaded) {
             this.hitCount = this.hitCount + 1L;
         }
-        return st.data;
+        return st.data!;
     }
 
     // 释放一次外部引用。
@@ -124,7 +124,7 @@ public class AssetStore {
     // 内存回收交给预算（这是显式、可预测的策略）。
     public void Release(string id) {
         if (id == null) { return; }
-        AssetEntryState st = null;
+        AssetEntryState st;
         if (!this.states.TryGetValue(id, out st)) { return; }
         if (st.refCount <= 0) {
             this.failCount = this.failCount + 1L;
@@ -135,32 +135,32 @@ public class AssetStore {
 
     // 钉住 / 解钉（钉住的不参与淘汰）。
     public void Pin(string id) {
-        AssetEntryState st = null;
+        AssetEntryState st;
         if (id != null && this.states.TryGetValue(id, out st)) { st.pinned = true; }
     }
 
     public void Unpin(string id) {
-        AssetEntryState st = null;
+        AssetEntryState st;
         if (id != null && this.states.TryGetValue(id, out st)) { st.pinned = false; }
     }
 
     // 是否已驻留（字节在内存里）。
     public bool IsLoaded(string id) {
-        AssetEntryState st = null;
+        AssetEntryState st;
         if (id == null || !this.states.TryGetValue(id, out st)) { return false; }
         return st.loaded;
     }
 
     // 外部引用计数。
     public int RefCount(string id) {
-        AssetEntryState st = null;
+        AssetEntryState st;
         if (id == null || !this.states.TryGetValue(id, out st)) { return 0; }
         return st.refCount;
     }
 
     // 依赖计数（被多少个已驻留资源依赖）。
     public int DepCount(string id) {
-        AssetEntryState st = null;
+        AssetEntryState st;
         if (id == null || !this.states.TryGetValue(id, out st)) { return 0; }
         return st.depCount;
     }
@@ -186,11 +186,11 @@ public class AssetStore {
 
     // 取（或建）运行时条目。
     private AssetEntryState StateOf(string id) {
-        AssetEntryState existing = null;
+        AssetEntryState existing;
         if (this.states.TryGetValue(id, out existing)) {
             return existing;
         }
-        AssetEntry e = this.manifest.Get(id);
+        AssetEntry? e = this.manifest.Get(id);
         this.seqCounter = this.seqCounter + 1L;
         AssetKind kind = AssetKind.Unknown;
         string path = "";
@@ -219,7 +219,7 @@ public class AssetStore {
         }
         visiting.Add(id);
         try {
-            AssetEntry e = this.manifest.Get(id);
+            AssetEntry? e = this.manifest.Get(id);
             if (e != null) {
                 for (int i = 0; i < e.depends.Count; i = i + 1) {
                     this.EnsureResidentCore(e.depends[i], visiting);
@@ -241,10 +241,10 @@ public class AssetStore {
 
     // 真正从来源读字节。
     private void LoadBytes(AssetEntryState st) {
-        byte[] data = null;
+        byte[]? data = null;
         bool got = false;
         for (int i = 0; i < this.providers.Count; i = i + 1) {
-            byte[] tmp = null;
+            byte[] tmp;
             if (this.providers[i].TryRead(st.path, out tmp)) {
                 data = tmp;
                 got = true;
@@ -285,11 +285,11 @@ public class AssetStore {
         this.loadedCount = this.loadedCount - 1;
         st.size = 0L;
         this.evictCount = this.evictCount + 1L;
-        AssetEntry e = this.manifest.Get(st.id);
+        AssetEntry? e = this.manifest.Get(st.id);
         if (e != null) {
             for (int i = 0; i < e.depends.Count; i = i + 1) {
                 string dep = e.depends[i];
-                AssetEntryState dst = null;
+                AssetEntryState dst;
                 if (!this.states.TryGetValue(dep, out dst)) { continue; }
                 if (dst.depCount > 0) {
                     dst.depCount = dst.depCount - 1;
@@ -300,7 +300,7 @@ public class AssetStore {
 
     // 资源是否可被回收：没人用、没被依赖、没钉住。
     public bool IsEvictable(string id) {
-        AssetEntryState st = null;
+        AssetEntryState st;
         if (id == null || !this.states.TryGetValue(id, out st)) { return false; }
         if (!st.loaded) { return false; }
         if (st.pinned) { return false; }
@@ -339,7 +339,7 @@ public class AssetStore {
     // 选淘汰对象：闲置（无引用、无依赖、未钉住）且最久没用的。
     // 同 lastUse 时按状态建立序号定序——保证确定性。
     private AssetEntryState PickVictim() {
-        AssetEntryState best = null;
+        AssetEntryState? best = null;
         int n = this.stateList.Count;
         for (int i = 0; i < n; i = i + 1) {
             AssetEntryState st = this.stateList[i];
@@ -351,6 +351,6 @@ public class AssetStore {
             if (st.lastUse < best.lastUse) { best = st; continue; }
             if (st.lastUse == best.lastUse && st.seq < best.seq) { best = st; }
         }
-        return best;
+        return best!;
     }
 }

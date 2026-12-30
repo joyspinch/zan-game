@@ -9,7 +9,7 @@ namespace Zan.Game.Mobile;
 public class MobileControlPad {
     public MobileLayout Layout;
     public List<VirtualStick> Sticks;
-    public TouchLookPad LookPad;
+    public TouchLookPad? LookPad;
     public List<TouchButton> Buttons;
     private int nextOwnerTag;
 
@@ -37,7 +37,7 @@ public class MobileControlPad {
         if (this.LookPad == null) {
             this.LookPad = new TouchLookPad(this.AllocOwnerTag());
         }
-        return this.LookPad;
+        return this.LookPad!;
     }
 
     public TouchButton AddButton(string id, string label, TouchButtonMode mode) {
@@ -46,7 +46,7 @@ public class MobileControlPad {
         return b;
     }
 
-    public TouchButton Button(string id) {
+    public TouchButton? Button(string id) {
         for (int i = 0; i < this.Buttons.Count; i = i + 1) {
             if (this.Buttons[i].Id == id) { return this.Buttons[i]; }
         }
@@ -60,18 +60,18 @@ public class MobileControlPad {
     public void ResetAll() {
         for (int i = 0; i < this.Buttons.Count; i = i + 1) { this.Buttons[i].Reset(); }
         for (int i = 0; i < this.Sticks.Count; i = i + 1) { this.Sticks[i].Reset(); }
-        if (this.LookPad != null) { this.LookPad.Reset(); }
+        if (this.LookPad != null) { this.LookPad!.Reset(); }
     }
 
     // 核心路由顺序：前景按钮最先命中（防被大背景划屏区吞掉），然后摇杆，最后划屏视角区。
     // 多个按钮绑定同一 ActionName 时采用 OR 合并，避免未按下的辅助键覆盖主开火键状态。
     public void Step(TouchRouter router, InputMap input) {
-        if (this.LookPad != null) { this.LookPad.BeginFrame(); }
+        if (this.LookPad != null) { this.LookPad!.BeginFrame(); }
         for (int i = 0; i < this.Buttons.Count; i = i + 1) {
             TouchButton b = this.Buttons[i];
             b.Update(router);
             if (b.PassthroughLook && b.Held && this.LookPad != null) {
-                this.LookPad.AddPassthroughDelta(b.LastDx, b.LastDy);
+                this.LookPad!.AddPassthroughDelta(b.LastDx, b.LastDy);
             }
         }
         if (input != null) {
@@ -95,7 +95,7 @@ public class MobileControlPad {
             if (input != null) { s.FeedInputMap(input); }
         }
         if (this.LookPad != null) {
-            this.LookPad.Update(router);
+            this.LookPad!.Update(router);
         }
     }
 
@@ -239,49 +239,49 @@ public class MobileControlPad {
             st.SetCenter(cx + 148.0f, by - 172.0f);
             st.CustomVisible = true;
         }
-        TouchButton fireL = this.Button("fire_left");
+        TouchButton? fireL = this.Button("fire_left");
         if (fireL != null) {
             fireL.SetScale(1.14f);
             fireL.SetCenter(cx + 104.0f, cy + 178.0f);
             fireL.CustomVisible = true;
         }
-        TouchButton fire = this.Button("fire");
+        TouchButton? fire = this.Button("fire");
         if (fire != null) {
             fire.SetScale(0.92f);
             fire.SetCenter(rx - 110.0f, by - 148.0f);
             fire.CustomVisible = true;
         }
-        TouchButton ads = this.Button("ads");
+        TouchButton? ads = this.Button("ads");
         if (ads != null) {
             ads.SetScale(1.10f);
             ads.SetCenter(rx - 108.0f, cy + 132.0f);
             ads.CustomVisible = true;
         }
-        TouchButton jump = this.Button("jump");
+        TouchButton? jump = this.Button("jump");
         if (jump != null) {
             jump.SetScale(1.05f);
             jump.SetCenter(rx - 204.0f, cy + 132.0f);
             jump.CustomVisible = true;
         }
-        TouchButton crouch = this.Button("crouch");
+        TouchButton? crouch = this.Button("crouch");
         if (crouch != null) {
             crouch.SetScale(1.05f);
             crouch.SetCenter(rx - 204.0f, cy + 214.0f);
             crouch.CustomVisible = true;
         }
-        TouchButton reload = this.Button("reload");
+        TouchButton? reload = this.Button("reload");
         if (reload != null) {
             reload.SetScale(1.0f);
             reload.SetCenter(rx - 210.0f, by - 148.0f);
             reload.CustomVisible = true;
         }
-        TouchButton useBtn = this.Button("use");
+        TouchButton? useBtn = this.Button("use");
         if (useBtn != null) {
             useBtn.SetScale(1.0f);
             useBtn.SetCenter(rx - 304.0f, by - 148.0f);
             useBtn.CustomVisible = true;
         }
-        TouchButton swapBtn = this.Button("swap");
+        TouchButton? swapBtn = this.Button("swap");
         if (swapBtn != null) {
             swapBtn.SetScale(1.0f);
             swapBtn.SetCenter(rx - 226.0f, by - 54.0f);
@@ -359,7 +359,7 @@ public class MobileControlPad {
                         st.CustomVisible = vis;
                     }
                 } else {
-                    TouchButton b = this.Button(id);
+                    TouchButton? b = this.Button(id);
                     if (b != null) {
                         b.SetScale(sc);
                         b.SetOpacity(op);

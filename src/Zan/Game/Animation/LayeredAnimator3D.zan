@@ -55,7 +55,7 @@ public class LayeredAnimator3D {
             Transform3D[] grownPoses = new Transform3D[n];
             int copyCount = this.workPoses.Length < n ? this.workPoses.Length : n;
             for (int i = 0; i < n; i = i + 1) {
-                Bone b = this.skeleton.At(i);
+                Bone? b = this.skeleton.At(i);
                 bones[i] = b;
                 grownPoses[i] = i < copyCount ? this.workPoses[i] : (b != null ? b.BindPose : Transform3D.Identity);
             }
@@ -93,7 +93,7 @@ public class LayeredAnimator3D {
         BakedBoneTrack[] tracks = new BakedBoneTrack[boneCount];
         Bone[] skBones = this.cachedBones;
         for (int b = 0; b < boneCount; b = b + 1) {
-            tracks[b] = BakedBoneTrack.FromTrack(clip.Track(skBones[b].Name));
+            tracks[b] = BakedBoneTrack.FromTrack(clip.Track!(skBones[b].Name));
         }
 
         if (count >= arr.Length) {
@@ -400,9 +400,9 @@ public class LayeredAnimator3D {
 
 // 动作片段与目标骨架的骨骼下标直连预烘焙轨道缓存项。
 internal class ClipBoneBinding {
-    public AnimationClip Clip;
+    public AnimationClip? Clip;
     public int KnownTrackCount;
     public int KnownBoneCount;
     public float KnownDuration;
-    public BakedBoneTrack[] TracksByBone;
+    public BakedBoneTrack[] TracksByBone = new BakedBoneTrack[0];
 }

@@ -37,13 +37,13 @@ public class PacketFramer {
     public bool HasError { get { return this.corrupted; } }
 
     // 将 Packet 序列化为连续二进制网络报文。
-    public static byte[] Encode(Packet packet) {
+    public static byte[]? Encode(Packet packet) {
         if (packet == null) {
             return new byte[0];
         }
         int payLen = packet.payload == null ? 0 : packet.payloadLength;
-        if (packet.payload != null && payLen > packet.payload.Length) {
-            payLen = packet.payload.Length;
+        if (packet.payload != null && payLen > packet.payload!.Length) {
+            payLen = packet.payload!.Length;
         }
         if (payLen < 0) { payLen = 0; }
         long totalLenL = (long)Packet.HEADER_SIZE + (long)payLen;
@@ -73,8 +73,8 @@ public class PacketFramer {
     public static int EncodeInto(Packet packet, ref byte[] scratch) {
         if (packet == null) { return 0; }
         int payLen = packet.payload == null ? 0 : packet.payloadLength;
-        if (packet.payload != null && payLen > packet.payload.Length) {
-            payLen = packet.payload.Length;
+        if (packet.payload != null && payLen > packet.payload!.Length) {
+            payLen = packet.payload!.Length;
         }
         if (payLen < 0) { payLen = 0; }
         long totalLenL = (long)Packet.HEADER_SIZE + (long)payLen;
@@ -119,7 +119,7 @@ public class PacketFramer {
     }
 
     // 尝试解析并弹出一个完整的 Packet。若不够一个完整包则返回 null。
-    public Packet Poll() {
+    public Packet? Poll() {
         int available = this.writePos - this.readPos;
         if (available < Packet.HEADER_SIZE) {
             return null;
@@ -144,7 +144,7 @@ public class PacketFramer {
         long routeId = ReadInt64(this.buffer, this.readPos + 12);
         int payloadLen = totalLen - Packet.HEADER_SIZE;
 
-        byte[] payload = null;
+        byte[]? payload = null;
         if (payloadLen > 0) {
             payload = new byte[payloadLen];
             Array.Copy(this.buffer, this.readPos + Packet.HEADER_SIZE, payload, 0, payloadLen);

@@ -57,7 +57,7 @@ public class SnapshotBuffer {
     public int StateSize() { return this.stateSize; }
 
     // 零拷贝写入：直接取该帧槽位内部缓冲供调用方写入，写完后调用 CommitSlot。
-    public byte[] AcquireSlotBuffer(int frameIndex) {
+    public byte[]? AcquireSlotBuffer(int frameIndex) {
         if (frameIndex < 0) { return null; }
         return this.slots[frameIndex % this.capacity];
     }

@@ -45,7 +45,7 @@ public class MinimapLayer {
     public int DroppedCount() { return this.dropped; }
 
     // 第 i 个标记点（越界返回 null）。
-    public MinimapEntity At(int i) {
+    public MinimapEntity? At(int i) {
         if (i < 0 || i >= this.entities.Count) { return null; }
         return this.entities[i];
     }
@@ -70,8 +70,8 @@ public class MinimapLayer {
     // 添加/更新一个标记。池满返回 null。
     //
     // 复用规则：优先按游标 O(1) 复用不可见的池位，必要时扫一遍剩余槽位，最后才新建。
-    public MinimapEntity Add(double worldX, double worldY, int kind) {
-        MinimapEntity slot = null;
+    public MinimapEntity? Add(double worldX, double worldY, int kind) {
+        MinimapEntity? slot = null;
         int n = this.entities.Count;
         while (this.nextReuseCursor < n) {
             MinimapEntity e = this.entities[this.nextReuseCursor];

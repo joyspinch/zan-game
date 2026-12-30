@@ -46,20 +46,20 @@ public class FrameRing {
     }
 
     // 按逻辑顺序取帧（0 = 最老的一帧，越界返回 null）。
-    public FrameSample At(int i) {
+    public FrameSample? At(int i) {
         if (i < 0 || i >= this.count) { return null; }
         int physical = (this.head + i) % this.capacity;
         return this.buf[physical];
     }
 
     // 最新的一帧（没有帧时返回 null）。
-    public FrameSample Latest() { return this.At(this.count - 1); }
+    public FrameSample Latest() { return this.At(this.count - 1)!; }
 
     // 按时间顺序摊平成一个列表（喂给分析器）。
     public List<FrameSample> ToList() {
         List<FrameSample> outp = new List<FrameSample>();
         for (int i = 0; i < this.count; i = i + 1) {
-            FrameSample f = this.At(i);
+            FrameSample? f = this.At(i);
             if (f != null) { outp.Add(f); }
         }
         return outp;

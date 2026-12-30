@@ -59,7 +59,7 @@ public class Mailbox {
         }
     }
 
-    public ActorMessage Dequeue() {
+    public ActorMessage? Dequeue() {
         lock (this.syncLock) {
             if (this.count == 0) {
                 return null;

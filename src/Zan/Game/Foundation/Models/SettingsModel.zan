@@ -14,13 +14,13 @@ public class SettingsModel {
         this.rows = new List<SettingRow>();
         if (store == null) { return; }
         for (int i = 0; i < store.Count(); i = i + 1) {
-            SettingRow row = this.BuildRow(store.ItemAt(i));
+            SettingRow? row = this.BuildRow(store.ItemAt(i));
             if (row != null) { this.rows.Add(row); }
         }
     }
 
     // 一个声明项 → 一行档位。文本项不生成行（面板是按钮组，没有输入框）。
-    private SettingRow BuildRow(SettingItem item) {
+    private SettingRow? BuildRow(SettingItem item) {
         if (item == null) { return null; }
         SettingRow row = new SettingRow(item.Key, item.Label);
         if (item.Kind == SettingItem.KindBool) {

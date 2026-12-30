@@ -29,7 +29,7 @@ public class LightClusterCuller3D {
     private float[] cosOuter;
     private float[] sinOuter;
     private float[] cosInner;
-    private Light primaryDirectional;
+    private Light? primaryDirectional;
 
     private int lightCount;
     private int paddedCapacity;

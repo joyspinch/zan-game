@@ -74,7 +74,7 @@ public class ClusterRouter {
     }
 
     // 弹出一条待发送到远端的报文
-    public RemotePacket PollOutbound() {
+    public RemotePacket? PollOutbound() {
         if (this.outboundCount == 0) {
             return null;
         }

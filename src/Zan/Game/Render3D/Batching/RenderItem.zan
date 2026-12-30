@@ -43,7 +43,7 @@ public class RenderItem {
     public bool CastShadow;
     public bool ReceiveShadow;
     public bool IsSkinned;
-    public Skeleton Skeleton;
+    public Skeleton? Skeleton;
     // 世界空间包围球半径（供阴影视锥剔除使用）。
     public float BoundsRadius;
 

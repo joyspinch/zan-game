@@ -9,7 +9,7 @@ namespace Zan.Game.Ecs;
 // 不会等到运行期撞上空桩。
 public abstract class System {
     // 系统名（调试与剖析用）。
-    public string name;
+    public string? name;
     // 是否参与更新。
     public bool enabled;
     // 所属更新组。

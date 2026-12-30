@@ -15,8 +15,8 @@ public class GltfPrimitive {
     public int MaterialIndex;
     public bool IsSkinned;
     public float BoundsRadius;
-    public Mesh3D Mesh;
-    public SkinnedMesh3D SkinnedMesh;
+    public Mesh3D? Mesh;
+    public SkinnedMesh3D? SkinnedMesh;
 
     public GltfPrimitive() {
         this.MeshName = "";

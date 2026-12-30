@@ -8,7 +8,7 @@ using Zan.Security.Cryptography;
 namespace Zan.Game.Kit;
 
 public class PackedAssets {
-    public ResourcePack pack;
+    public ResourcePack? pack;
 
     public PackedAssets() {
         this.pack = null;
@@ -17,7 +17,7 @@ public class PackedAssets {
     public static PackedAssets Open(string packPath, string shareAHex, string shareBHex) {
         byte[] shareA = Hex.Decode(shareAHex);
         byte[] shareB = Hex.Decode(shareBHex);
-        byte[] master = ResourcePack.MixKey(shareA, shareB, 32);
+        byte[]? master = ResourcePack.MixKey(shareA, shareB, 32);
         // Open/Write 的 masterKey 形参是 string（字节缓冲）。ToStr 是
         // 内建转换，把 byte[] 内容拷成独立的 string 缓冲（mini2.zan
         // 路径对比：ToStr 与 Hex.Decode(keyHex) 同字节同结果，
@@ -30,7 +30,7 @@ public class PackedAssets {
         PackedAssets pa = new PackedAssets();
         List<int> err = new List<int>();
         err.Add(0);
-        ResourcePack p = ResourcePack.Open(packPath, masterKey, null, null, err);
+        ResourcePack? p = ResourcePack.Open(packPath, masterKey, null, null, err);
         if (p == null) {
             if (err[0] == 2) { throw new IOException("pack: auth (wrong master key?)"); }
             if (err[0] == 3) { throw new IOException("pack: signature"); }
@@ -44,7 +44,7 @@ public class PackedAssets {
         string shareBHex, string nHex, string eHex) {
         byte[] shareA = Hex.Decode(shareAHex);
         byte[] shareB = Hex.Decode(shareBHex);
-        byte[] master = ResourcePack.MixKey(shareA, shareB, 32);
+        byte[]? master = ResourcePack.MixKey(shareA, shareB, 32);
         // ToStr 拷出 masterKey（byte[]→string 隐式传参只在调用实参位置安全）。
         if (master == null) { throw new IOException("pack: key derivation failed"); }
         return PackedAssets.OpenKeyedVerified(packPath, master.ToStr(0, 32), nHex, eHex);
@@ -55,7 +55,7 @@ public class PackedAssets {
         PackedAssets pa = new PackedAssets();
         List<int> err = new List<int>();
         err.Add(0);
-        ResourcePack p = ResourcePack.Open(packPath, masterKey, nHex, eHex, err);
+        ResourcePack? p = ResourcePack.Open(packPath, masterKey, nHex, eHex, err);
         if (p == null) {
             if (err[0] == 2) { throw new IOException("pack: auth (wrong master key?)"); }
             if (err[0] == 3) { throw new IOException("pack: signature"); }
@@ -65,7 +65,7 @@ public class PackedAssets {
         return pa;
     }
 
-    private List<int> lenScratch;
+    private List<int> lenScratch = new List<int>();
 
     public byte[] Read(string name) {
         if (this.lenScratch == null) {
@@ -74,7 +74,7 @@ public class PackedAssets {
         } else {
             this.lenScratch[0] = 0;
         }
-        byte[] data = this.pack.Read(name, this.lenScratch);
+        byte[]? data = this.pack!.Read(name, this.lenScratch);
         if (data == null) { throw new IOException("pack: missing/tampered " + name); }
         return data;
     }
@@ -85,9 +85,9 @@ public class PackedAssets {
         return AudioClip.LoadWavFromMem(data.ToStr(0, data.Length), data.Length);
     }
 
-    public bool Contains(string name) { return this.pack.Contains(name); }
+    public bool Contains(string name) { return this.pack!.Contains(name); }
 
-    public int Count() { return this.pack.Count(); }
+    public int Count() { return this.pack!.Count(); }
 
-    public int SizeOf(string name) { return this.pack.SizeOf(name); }
+    public int SizeOf(string name) { return this.pack!.SizeOf(name); }
 }

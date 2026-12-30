@@ -25,7 +25,7 @@ public class DebugOverlayRow {
         this.overBudget = false;
     }
 
-    public DebugOverlayRow(DebugOverlayKind kind, string label, string value) {
+    public DebugOverlayRow(DebugOverlayKind kind, string? label, string value) {
         this.kind = kind;
         this.label = label == null ? "" : label;
         this.value = value == null ? "" : value;

@@ -28,7 +28,7 @@ public class ArcadeWorld {
         double width,
         double height
     ) {
-        ArcadeEntity entity = null;
+        ArcadeEntity? entity = null;
         while (this.freeSlots.Count > 0) {
             int lastIdx = this.freeSlots.Count - 1;
             int slot = this.freeSlots[lastIdx];
@@ -75,7 +75,7 @@ public class ArcadeWorld {
     }
 
     // 按 ID 查找活跃实体；不存在或已失活时返回 null。
-    public ArcadeEntity FindById(int id) {
+    public ArcadeEntity? FindById(int id) {
         ArcadeEntity entity;
         if (this.byId.TryGetValue(id, out entity)) {
             if (entity.Active()) { return entity; }
@@ -87,12 +87,12 @@ public class ArcadeWorld {
     // 查找 source 附近最近的敌方活跃实体（排除自身与同阵营），
     // 距离按平方比较，上限 maximumDistance（含）；source 为 null
     // 或无候选时返回 null。
-    public ArcadeEntity FindClosestEnemy(
+    public ArcadeEntity? FindClosestEnemy(
         ArcadeEntity source,
         double maximumDistance
     ) {
         if (source == null || maximumDistance < 0.0 || !double.IsFinite(maximumDistance)) { return null; }
-        ArcadeEntity best = null;
+        ArcadeEntity? best = null;
         double bestDistance = maximumDistance * maximumDistance;
         double srcX = source.X();
         double srcY = source.Y();

@@ -14,22 +14,22 @@ public sealed class RenderWorldSoA {
     public const byte FlagCastShadow = 2;
     public const byte FlagReceiveShadow = 4;
 
-    internal float[] PosX;
-    internal float[] PosY;
-    internal float[] PosZ;
-    internal float[] RotX;
-    internal float[] RotY;
-    internal float[] RotZ;
-    internal float[] RotW;
-    internal float[] ScaleX;
-    internal float[] ScaleY;
-    internal float[] ScaleZ;
-    internal float[] BoundsRadius;
-    internal float[] EffectiveRadius;
-    internal int[] MeshKeys;
-    internal Material[] Materials;
-    internal byte[] Layers;
-    internal byte[] Flags;
+    internal float[] PosX = new float[0];
+    internal float[] PosY = new float[0];
+    internal float[] PosZ = new float[0];
+    internal float[] RotX = new float[0];
+    internal float[] RotY = new float[0];
+    internal float[] RotZ = new float[0];
+    internal float[] RotW = new float[0];
+    internal float[] ScaleX = new float[0];
+    internal float[] ScaleY = new float[0];
+    internal float[] ScaleZ = new float[0];
+    internal float[] BoundsRadius = new float[0];
+    internal float[] EffectiveRadius = new float[0];
+    internal int[] MeshKeys = new int[0];
+    internal Material[] Materials = new Material[0];
+    internal byte[] Layers = new byte[0];
+    internal byte[] Flags = new byte[0];
     internal int count;
     internal int capacity;
 

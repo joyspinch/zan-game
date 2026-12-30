@@ -12,19 +12,19 @@ namespace Zan.Game.Pathfinding;
 // 分解方式：贪心最大矩形（从每格向右扩宽、再向下扩高）。结果确定，
 // 同样的地图必然得到同样的矩形集合（回放 / 锁步的前提）。
 public class NavMesh {
-    private GridMap map;
+    private GridMap? map;
     private List<NavRect> rects;
     private List<List<int>> neighbors;
     private List<List<NavPortal>> portals;
-    private int[] cellRect;
-    private int[] routeStamp;
+    private int[] cellRect = new int[0];
+    private int[]? routeStamp;
     private int routeCurStamp;
-    private double[] routeG;
-    private int[] routeCameFrom;
-    private byte[] routeClosed;
-    private OpenHeap routeOpen;
-    private List<int> routeScratch;
-    private List<NavPortal> portalScratch;
+    private double[]? routeG;
+    private int[]? routeCameFrom;
+    private byte[]? routeClosed;
+    private OpenHeap? routeOpen;
+    private List<int>? routeScratch;
+    private List<NavPortal>? portalScratch;
 
     private NavMesh() {
         this.rects = new List<NavRect>();
@@ -41,7 +41,7 @@ public class NavMesh {
     }
 
     private void EnsureRouteScratch(int count) {
-        if (this.routeStamp == null || this.routeStamp.Length < count) {
+        if (this.routeStamp == null || this.routeStamp!.Length < count) {
             this.routeStamp = new int[count];
             this.routeCurStamp = 0;
             this.routeG = new double[count];
@@ -51,14 +51,14 @@ public class NavMesh {
         if (this.routeOpen == null) {
             this.routeOpen = new OpenHeap(64);
         } else {
-            this.routeOpen.Clear();
+            this.routeOpen!.Clear();
         }
         if (this.routeScratch == null) {
             this.routeScratch = new List<int>();
         }
         this.routeCurStamp = this.routeCurStamp + 1;
         if (this.routeCurStamp <= 0) {
-            for (int i = 0; i < this.routeStamp.Length; i = i + 1) { this.routeStamp[i] = 0; }
+            for (int i = 0; i < this.routeStamp!.Length; i = i + 1) { this.routeStamp[i] = 0; }
             this.routeCurStamp = 1;
         }
     }
@@ -199,10 +199,10 @@ public class NavMesh {
         int sy = (int)Math.Floor(start.y);
         int gx = (int)Math.Floor(goal.x);
         int gy = (int)Math.Floor(goal.y);
-        if (!this.map.IsWalkable(sx, sy) || !this.map.IsWalkable(gx, gy)) { return empty; }
+        if (!this.map!.IsWalkable(sx, sy) || !this.map!.IsWalkable(gx, gy)) { return empty; }
 
-        int startRect = this.cellRect[sy * this.map.width + sx];
-        int goalRect = this.cellRect[gy * this.map.width + gx];
+        int startRect = this.cellRect[sy * this.map!.width + sx];
+        int goalRect = this.cellRect[gy * this.map!.width + gx];
         if (startRect < 0 || goalRect < 0) { return empty; }
 
         List<int> route = this.FindRectRoute(startRect, goalRect);
@@ -210,12 +210,12 @@ public class NavMesh {
 
         // 门序列：起点（退化门）→ 相邻矩形之间的门 → 终点（退化门）。
         if (this.portalScratch == null) { this.portalScratch = new List<NavPortal>(); }
-        List<NavPortal> oriented = this.portalScratch;
-        oriented.Clear();
+        List<NavPortal>? oriented = this.portalScratch;
+        oriented!.Clear();
         for (int i = 1; i < route.Count; i = i + 1) {
             int from = route[i - 1];
             int to = route[i];
-            NavPortal portal = this.PortalBetween(from, to);
+            NavPortal? portal = this.PortalBetween(from, to);
             if (portal == null) { return empty; }
             Point2 fromCenter = this.rects[from].center;
             Point2 left;
@@ -227,7 +227,7 @@ public class NavMesh {
                 left = portal.p;
                 right = portal.q;
             }
-            oriented.Add(new NavPortal(left, right));
+            oriented!.Add(new NavPortal(left, right));
         }
         return NavMesh.Funnel(start, goal, oriented);
     }
@@ -237,38 +237,38 @@ public class NavMesh {
         int count = this.rects.Count;
         if (count == 0) { return new List<int>(); }
         this.EnsureRouteScratch(count);
-        List<int> route = this.routeScratch;
-        route.Clear();
+        List<int>? route = this.routeScratch;
+        route!.Clear();
 
         int stamp = this.routeCurStamp;
-        int[] stamps = this.routeStamp;
-        double[] g = this.routeG;
-        int[] cameFrom = this.routeCameFrom;
-        byte[] closed = this.routeClosed;
-        OpenHeap open = this.routeOpen;
+        int[]? stamps = this.routeStamp;
+        double[]? g = this.routeG;
+        int[]? cameFrom = this.routeCameFrom;
+        byte[]? closed = this.routeClosed;
+        OpenHeap? open = this.routeOpen;
 
         stamps[startRect] = stamp;
         g[startRect] = 0.0;
         cameFrom[startRect] = startRect;
         closed[startRect] = (byte)0;
         double startH = this.rects[startRect].center.DistanceTo(this.rects[goalRect].center);
-        open.Push(startRect, startH, startH);
+        open!.Push(startRect, startH, startH);
 
-        while (!open.IsEmpty()) {
-            int current = open.Pop();
+        while (!open!.IsEmpty()) {
+            int current = open!.Pop();
             if (closed[current] != (byte)0) { continue; }
             closed[current] = (byte)1;
             if (current == goalRect) {
                 int cursor = goalRect;
                 int guard = 0;
                 while (guard < count + 2) {
-                    route.Add(cursor);
+                    route!.Add(cursor);
                     if (cameFrom[cursor] == cursor) { break; }
                     cursor = cameFrom[cursor];
                     guard = guard + 1;
                 }
                 int lo = 0;
-                int hi = route.Count - 1;
+                int hi = route!.Count - 1;
                 while (lo < hi) {
                     int tmp = route[lo];
                     route[lo] = route[hi];
@@ -276,7 +276,7 @@ public class NavMesh {
                     lo = lo + 1;
                     hi = hi - 1;
                 }
-                return route;
+                return route!;
             }
             List<int> adjacent = this.neighbors[current];
             for (int i = 0; i < adjacent.Count; i = i + 1) {
@@ -293,15 +293,15 @@ public class NavMesh {
                     g[next] = candidate;
                     cameFrom[next] = current;
                     double h = this.rects[next].center.DistanceTo(this.rects[goalRect].center);
-                    open.Push(next, candidate + h, h);
+                    open!.Push(next, candidate + h, h);
                 }
             }
         }
-        return route;
+        return route!;
     }
 
     // 两块相邻矩形之间的门。
-    private NavPortal PortalBetween(int from, int to) {
+    private NavPortal? PortalBetween(int from, int to) {
         List<int> adjacent = this.neighbors[from];
         for (int i = 0; i < adjacent.Count; i = i + 1) {
             if (adjacent[i] == to) { return this.portals[from][i]; }
@@ -320,16 +320,16 @@ public class NavMesh {
     // 漏斗由两条射线围成：左射线 apex→left、右射线 apex→right。
     // 新的门端点把射线"收紧"时，如果收过了对面射线，漏斗被掐断——掐断处
     // 的顶点就是路径拐点，输出它并以它为新顶点重扫。
-    public static List<Point2> Funnel(Point2 start, Point2 goal, List<NavPortal> oriented) {
+    public static List<Point2> Funnel(Point2 start, Point2 goal, List<NavPortal>? oriented) {
         List<Point2> waypoints = new List<Point2>();
         waypoints.Add(start);
-        if (oriented.Count == 0) {
+        if (oriented!.Count == 0) {
             waypoints.Add(goal);
             return waypoints;
         }
 
         // 终点作为一个退化门（左右端点都是终点），无需复制列表。
-        int portalCount = oriented.Count + 1;
+        int portalCount = oriented!.Count + 1;
 
         Point2 apex = start;
         Point2 left = start;
@@ -342,7 +342,7 @@ public class NavMesh {
         while (i < portalCount) {
             Point2 portalLeft;
             Point2 portalRight;
-            if (i < oriented.Count) {
+            if (i < oriented!.Count) {
                 portalLeft = oriented[i].p;
                 portalRight = oriented[i].q;
             } else {

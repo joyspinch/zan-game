@@ -20,12 +20,12 @@ public class TouchRouter {
 
     public int Capacity() { return MaxTouches; }
 
-    public TouchPoint At(int index) {
+    public TouchPoint? At(int index) {
         if (index < 0 || index >= MaxTouches) { return null; }
         return this.slots[index];
     }
 
-    public TouchPoint FindById(int pointerId) {
+    public TouchPoint? FindById(int pointerId) {
         if (pointerId < 0) { return null; }
         for (int i = 0; i < MaxTouches; i = i + 1) {
             TouchPoint tp = this.slots[i];
@@ -60,7 +60,7 @@ public class TouchRouter {
 
     public void ProcessTouchDown(int pointerId, float x, float y, int timeMs) {
         if (pointerId < 0) { return; }
-        TouchPoint existing = this.FindById(pointerId);
+        TouchPoint? existing = this.FindById(pointerId);
         if (existing != null) {
             existing.Phase = TouchPhase.Began;
             existing.StartX = x;
@@ -92,7 +92,7 @@ public class TouchRouter {
     }
 
     public void ProcessTouchMove(int pointerId, float x, float y) {
-        TouchPoint tp = this.FindById(pointerId);
+        TouchPoint? tp = this.FindById(pointerId);
         if (tp == null || !tp.IsActive()) { return; }
         tp.Dx = tp.Dx + (x - tp.X);
         tp.Dy = tp.Dy + (y - tp.Y);
@@ -104,7 +104,7 @@ public class TouchRouter {
     }
 
     public void ProcessTouchUp(int pointerId, float x, float y) {
-        TouchPoint tp = this.FindById(pointerId);
+        TouchPoint? tp = this.FindById(pointerId);
         if (tp == null) { return; }
         tp.Dx = tp.Dx + (x - tp.X);
         tp.Dy = tp.Dy + (y - tp.Y);
@@ -114,7 +114,7 @@ public class TouchRouter {
     }
 
     public void ProcessTouchCancel(int pointerId) {
-        TouchPoint tp = this.FindById(pointerId);
+        TouchPoint? tp = this.FindById(pointerId);
         if (tp == null) { return; }
         tp.Phase = TouchPhase.Cancelled;
     }
@@ -130,7 +130,7 @@ public class TouchRouter {
 
     public bool Capture(int pointerId, int ownerTag) {
         if (ownerTag <= 0) { return false; }
-        TouchPoint tp = this.FindById(pointerId);
+        TouchPoint? tp = this.FindById(pointerId);
         if (tp == null || !tp.IsActive()) { return false; }
         if (tp.OwnerTag != 0 && tp.OwnerTag != ownerTag) { return false; }
         tp.OwnerTag = ownerTag;
@@ -138,7 +138,7 @@ public class TouchRouter {
     }
 
     public int OwnerOf(int pointerId) {
-        TouchPoint tp = this.FindById(pointerId);
+        TouchPoint? tp = this.FindById(pointerId);
         return tp != null ? tp.OwnerTag : 0;
     }
 

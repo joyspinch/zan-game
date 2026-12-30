@@ -15,7 +15,7 @@ public class Packet {
     public int opCode;
     public int seq;
     public long routeId;
-    public byte[] payload;
+    public byte[]? payload;
     public int payloadLength;
 
     public Packet() {
@@ -26,7 +26,7 @@ public class Packet {
         this.payloadLength = 0;
     }
 
-    public Packet(int opCode, int seq, long routeId, byte[] payload, int length) {
+    public Packet(int opCode, int seq, long routeId, byte[]? payload, int length) {
         this.opCode = opCode;
         this.seq = seq;
         this.routeId = routeId;

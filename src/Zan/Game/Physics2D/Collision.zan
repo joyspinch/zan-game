@@ -11,7 +11,7 @@ internal sealed class Sat2DScratch {
     public List<Vec2> Bn;
 
     private static int poolLock = 0;
-    private static Sat2DScratch cached = null;
+    private static Sat2DScratch? cached = null;
 
     public Sat2DScratch() {
         this.Av = new List<Vec2>();
@@ -21,7 +21,7 @@ internal sealed class Sat2DScratch {
     }
 
     public static Sat2DScratch Rent(out bool pooled) {
-        Sat2DScratch ws = null;
+        Sat2DScratch? ws = null;
         if (Atomic.CompareExchangeBool(ref Sat2DScratch.poolLock, 0, 1, MemoryOrder.Acquire, MemoryOrder.Relaxed)) {
             if (Sat2DScratch.cached == null) {
                 Sat2DScratch.cached = new Sat2DScratch();
@@ -32,11 +32,11 @@ internal sealed class Sat2DScratch {
             ws = new Sat2DScratch();
             pooled = false;
         }
-        ws.Av.Clear();
-        ws.An.Clear();
-        ws.Bv.Clear();
-        ws.Bn.Clear();
-        return ws;
+        ws!.Av.Clear();
+        ws!.An.Clear();
+        ws!.Bv.Clear();
+        ws!.Bn.Clear();
+        return ws!;
     }
 
     public static void Return(bool pooled) {

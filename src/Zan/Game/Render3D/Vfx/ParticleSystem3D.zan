@@ -15,7 +15,7 @@ public class ParticleSystem3D {
     private float emitAccumulator;
     private int rngState;
     private int freeCursor;
-    private Mesh3D reusableMesh;
+    private Mesh3D? reusableMesh;
 
     public ParticleSystem3D(ParticleEmitterConfig3D config, int seed) {
         this.Config = config != null ? config : new ParticleEmitterConfig3D();
@@ -137,10 +137,10 @@ public class ParticleSystem3D {
     public Mesh3D BuildBillboardMesh(Vector3 camRight, Vector3 camUp, Vector3 camForward) {
         if (this.reusableMesh == null) { this.reusableMesh = new Mesh3D(); }
         this.BuildBillboardMeshInto(camRight, camUp, camForward, this.reusableMesh);
-        return this.reusableMesh;
+        return this.reusableMesh!;
     }
 
-    public void BuildBillboardMeshInto(Vector3 camRight, Vector3 camUp, Vector3 camForward, Mesh3D mesh) {
+    public void BuildBillboardMeshInto(Vector3 camRight, Vector3 camUp, Vector3 camForward, Mesh3D? mesh) {
         if (mesh == null) { return; }
         mesh.Reset();
         int emitCount = this.activeCount;

@@ -73,12 +73,12 @@ public class FrameAnalyzer {
     }
 
     private class ScopeAcc {
-        public string name;
+        public string? name;
         public List<double> values;
         public double total;
         public int calls;
 
-        public ScopeAcc(string name) {
+        public ScopeAcc(string? name) {
             this.name = name;
             this.values = new List<double>();
             this.total = 0.0;
@@ -103,7 +103,7 @@ public class FrameAnalyzer {
             int sc = f.ScopeCount();
             for (int j = 0; j < sc; j = j + 1) {
                 ScopeSample s = f.ScopeAt(j);
-                string nm = s.name;
+                string? nm = s.name;
                 ScopeAcc acc;
                 if (!accByName.TryGetValue(nm, out acc)) {
                     acc = new ScopeAcc(nm);
@@ -165,7 +165,7 @@ public class FrameAnalyzer {
     public static List<StutterRun> StutterRuns(List<FrameSample> frames, FrameBudget budget) {
         List<StutterRun> runs = new List<StutterRun>();
         if (frames == null || frames.Count == 0 || budget == null) { return runs; }
-        StutterRun cur = null;
+        StutterRun? cur = null;
         for (int i = 0; i < frames.Count; i = i + 1) {
             FrameSample f = frames[i];
             if (f.totalMs > budget.ms) {

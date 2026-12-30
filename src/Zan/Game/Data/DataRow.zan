@@ -14,7 +14,7 @@ namespace Zan.Game.Data;
 public class DataRow {
     // 行 id（"id" 列）与行名（"name" 列）。
     public string id = "";
-    public string name = "";
+    public string? name = "";
     // 列名 → 原始文本。
     public Dictionary<string, string> fields = new Dictionary<string, string>();
     // 出错定位（"表路径: 第 N 行"）：异常信息靠它指到具体行。

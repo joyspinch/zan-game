@@ -20,7 +20,7 @@ public class Particle {
     public double lifetime;
     // 尺寸：baseSize 是初值，sizeCurve 非空时按寿命比例取曲线值 × baseSize。
     public double baseSize;
-    public Curve sizeCurve;
+    public Curve? sizeCurve;
     // 颜色：起止 ARGB，按寿命比例插值。
     public int colorStart;
     public int colorEnd;
@@ -72,7 +72,7 @@ public class Particle {
     // 当前尺寸（曲线驱动）。
     public double CurrentSize() {
         if (this.sizeCurve == null) { return this.baseSize; }
-        return this.sizeCurve.Evaluate(this.AgeRatio()) * this.baseSize;
+        return this.sizeCurve!.Evaluate(this.AgeRatio()) * this.baseSize;
     }
 
     // 当前颜色（起止色按寿命比例插值）。

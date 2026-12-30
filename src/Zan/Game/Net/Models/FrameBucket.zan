@@ -30,7 +30,7 @@ public class FrameBucket {
         }
     }
 
-    public PlayerCommand GetCommand(int index) {
+    public PlayerCommand? GetCommand(int index) {
         if (index >= 0 && index < commandCount) {
             return commands[index];
         }

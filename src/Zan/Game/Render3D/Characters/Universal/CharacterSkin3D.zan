@@ -9,8 +9,8 @@ namespace Zan.Game.Render3D.Characters.Universal;
 // Adapter for the 16-float game vertex layout and the 96-byte universal layout.
 // One instance per mesh/renderer. Upload geometry once, then update only bones.
 public sealed class CharacterSkin3D {
-    private Skeleton rig;
-    private UniversalSkinnedRenderer3D renderer;
+    private Skeleton? rig;
+    private UniversalSkinnedRenderer3D? renderer;
     private float[] matrix = new float[16];
     private int count;
 
@@ -75,15 +75,15 @@ public sealed class CharacterSkin3D {
         }
         renderer = null;
         if (!device.UploadMesh((nint)packed,n,(nint)indices,indices.Length)) { return false; }
-        renderer = device; rig = skeleton; count = rig.Count();
+        renderer = device; rig = skeleton; count = rig!.Count();
         return UploadPose();
     }
 
     public bool UploadPose() {
-        if (renderer == null || !renderer.IsReady || rig.Count() != count) { return false; }
-        rig.ComputeWorldPoses();
+        if (renderer == null || !renderer.IsReady || rig!.Count() != count) { return false; }
+        rig!.ComputeWorldPoses();
         for (int i = 0; i < count; i++) {
-            SkinnedMesh3D.WriteTransformColumnMajor(rig.SkinMatrix(i),matrix,0);
+            SkinnedMesh3D.WriteTransformColumnMajor(rig!.SkinMatrix(i),matrix,0);
             renderer.SetBoneMatrix(i,matrix);
         }
         return renderer.UploadBones();

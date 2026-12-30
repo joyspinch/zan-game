@@ -21,15 +21,15 @@ public class NavGrid3D {
 
     private bool[] walkable;
     private float[] heights;
-    private int[] searchStamp;
+    private int[]? searchStamp;
     private int curStamp;
-    private float[] gScoreBuf;
-    private float[] fScoreBuf;
-    private int[] parentBuf;
-    private byte[] stateBuf;
-    private int[] heapBuf;
-    private int[] heapPosBuf;
-    private List<int> revScratch;
+    private float[]? gScoreBuf;
+    private float[]? fScoreBuf;
+    private int[]? parentBuf;
+    private byte[]? stateBuf;
+    private int[]? heapBuf;
+    private int[]? heapPosBuf;
+    private List<int>? revScratch;
 
     public NavGrid3D(int width, int depth, float cellSize, float originX, float originZ) {
         this.Width = width > 0 ? width : 1;
@@ -58,7 +58,7 @@ public class NavGrid3D {
     }
 
     private void EnsureSearchBuffers(int total) {
-        if (this.searchStamp == null || this.searchStamp.Length < total) {
+        if (this.searchStamp == null || this.searchStamp!.Length < total) {
             this.searchStamp = new int[total];
             this.curStamp = 0;
             this.gScoreBuf = new float[total];
@@ -73,7 +73,7 @@ public class NavGrid3D {
         }
         this.curStamp = this.curStamp + 1;
         if (this.curStamp <= 0) {
-            for (int i = 0; i < this.searchStamp.Length; i = i + 1) {
+            for (int i = 0; i < this.searchStamp!.Length; i = i + 1) {
                 this.searchStamp[i] = 0;
             }
             this.curStamp = 1;
@@ -167,7 +167,7 @@ public class NavGrid3D {
         return (float)mn * 1.4142135f + (float)(mx - mn);
     }
 
-    private static void HeapSiftUp(int[] heap, int[] heapPos, int idx, float[] fScore) {
+    private static void HeapSiftUp(int[]? heap, int[]? heapPos, int idx, float[]? fScore) {
         int i = idx;
         while (i > 0) {
             int p = (i - 1) / 2;
@@ -185,7 +185,7 @@ public class NavGrid3D {
         }
     }
 
-    private static void HeapPush(int[] heap, int[] heapPos, ref int size, int node, float[] fScore) {
+    private static void HeapPush(int[]? heap, int[]? heapPos, ref int size, int node, float[]? fScore) {
         int i = size;
         heap[i] = node;
         heapPos[node] = i;
@@ -193,7 +193,7 @@ public class NavGrid3D {
         NavGrid3D.HeapSiftUp(heap, heapPos, i, fScore);
     }
 
-    private static int HeapPop(int[] heap, int[] heapPos, ref int size, float[] fScore) {
+    private static int HeapPop(int[]? heap, int[]? heapPos, ref int size, float[]? fScore) {
         int top = heap[0];
         heapPos[top] = -1;
         size = size - 1;
@@ -245,13 +245,13 @@ public class NavGrid3D {
         int total = this.Width * this.Depth;
         this.EnsureSearchBuffers(total);
         int stamp = this.curStamp;
-        int[] stamps = this.searchStamp;
-        float[] gScore = this.gScoreBuf;
-        float[] fScore = this.fScoreBuf;
-        int[] parent = this.parentBuf;
-        byte[] state = this.stateBuf;
-        int[] heap = this.heapBuf;
-        int[] heapPos = this.heapPosBuf;
+        int[]? stamps = this.searchStamp;
+        float[]? gScore = this.gScoreBuf;
+        float[]? fScore = this.fScoreBuf;
+        int[]? parent = this.parentBuf;
+        byte[]? state = this.stateBuf;
+        int[]? heap = this.heapBuf;
+        int[]? heapPos = this.heapPosBuf;
         int heapSize = 0;
 
         int startIdx = this.CellIndex(sx, sz);
@@ -296,7 +296,7 @@ public class NavGrid3D {
                     if (!visited) {
                         stamps[nIdx] = stamp;
                         state[nIdx] = (byte)1;
-                        NavGrid3D.HeapPush(heap, heapPos, ref heapSize, nIdx, fScore);
+                        NavGrid3D.HeapPush(heap!, heapPos!, ref heapSize, nIdx, fScore!);
                     } else {
                         NavGrid3D.HeapSiftUp(heap, heapPos, heapPos[nIdx], fScore);
                     }
@@ -306,15 +306,15 @@ public class NavGrid3D {
 
         if (!found) { return false; }
 
-        List<int> rev = this.revScratch;
-        rev.Clear();
+        List<int>? rev = this.revScratch;
+        rev!.Clear();
         int walk = goalIdx;
         while (walk >= 0) {
-            rev.Add(walk);
+            rev!.Add(walk);
             if (walk == startIdx) { break; }
             walk = parent[walk];
         }
-        for (int i = rev.Count - 1; i >= 0; i = i - 1) {
+        for (int i = rev!.Count - 1; i >= 0; i = i - 1) {
             int idx = rev[i];
             outPath.Add(this.GridToWorld(idx % this.Width, idx / this.Width));
         }

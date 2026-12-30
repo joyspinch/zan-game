@@ -92,7 +92,7 @@ public class MobileLayoutEditor {
             VirtualStick st = pad.PrimaryStick();
             if (st != null) { return st.OriginX; }
         }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         return b != null ? b.CenterX() : pad.Layout.ContentX() + pad.Layout.ContentW() * 0.5f;
     }
 
@@ -102,7 +102,7 @@ public class MobileLayoutEditor {
             VirtualStick st = pad.PrimaryStick();
             if (st != null) { return st.OriginY; }
         }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         return b != null ? b.CenterY() : pad.Layout.ContentY() + pad.Layout.ContentH() * 0.5f;
     }
 
@@ -112,7 +112,7 @@ public class MobileLayoutEditor {
             VirtualStick st = pad.PrimaryStick();
             if (st != null) { return st.Scale; }
         }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         return b != null ? b.Scale : 1.0f;
     }
 
@@ -122,7 +122,7 @@ public class MobileLayoutEditor {
             VirtualStick st = pad.PrimaryStick();
             if (st != null) { return st.Opacity; }
         }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         return b != null ? b.Opacity : 0.88f;
     }
 
@@ -132,14 +132,14 @@ public class MobileLayoutEditor {
             VirtualStick st = pad.PrimaryStick();
             if (st != null) { return st.CustomVisible; }
         }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         return b != null ? b.CustomVisible : true;
     }
 
     public string SelectedTitle(MobileControlPad pad) {
         if (this.SelectedId == "stick") { return "移动摇杆"; }
         if (pad != null) {
-            TouchButton b = pad.Button(this.SelectedId);
+            TouchButton? b = pad.Button(this.SelectedId);
             if (b != null) {
                 return b.Label != "" ? b.Label : b.Id;
             }
@@ -170,7 +170,7 @@ public class MobileLayoutEditor {
             if (st != null) { st.SetScale(s); }
             return;
         }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         if (b != null) { b.SetScale(s); }
     }
 
@@ -181,13 +181,13 @@ public class MobileLayoutEditor {
             if (st != null) { st.SetOpacity(o); }
             return;
         }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         if (b != null) { b.SetOpacity(o); }
     }
 
     private void ToggleSelectedVisible(MobileControlPad pad) {
         if (pad == null || this.SelectedId == "pause" || this.SelectedId == "stick") { return; }
-        TouchButton b = pad.Button(this.SelectedId);
+        TouchButton? b = pad.Button(this.SelectedId);
         if (b != null) { b.CustomVisible = !b.CustomVisible; }
     }
 
@@ -301,7 +301,7 @@ public class MobileLayoutEditor {
         if (this.SelectedId == "stick" && st != null) {
             st.SetCenter(cx, cy);
         } else {
-            TouchButton sel = pad.Button(this.SelectedId);
+            TouchButton? sel = pad.Button(this.SelectedId);
             if (sel != null) { sel.SetCenter(cx, cy); }
         }
     }
@@ -310,7 +310,7 @@ public class MobileLayoutEditor {
         if (!this.Active || pad == null || router == null) { return; }
 
         if (this.dragKind != 0) {
-            TouchPoint tp = router.FindById(this.dragPointerId);
+            TouchPoint? tp = router.FindById(this.dragPointerId);
             if (tp == null || !tp.IsActive()) {
                 this.dragKind = 0;
                 this.dragPointerId = -1;
@@ -334,7 +334,7 @@ public class MobileLayoutEditor {
 
         int cap = router.Capacity();
         for (int i = 0; i < cap; i = i + 1) {
-            TouchPoint cand = router.At(i);
+            TouchPoint? cand = router.At(i);
             if (cand == null || !cand.IsDownEdge()) { continue; }
             if (this.HandleToolbarPress(pad, cand.X, cand.Y, cand.Id)) {
                 return;

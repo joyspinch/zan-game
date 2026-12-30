@@ -29,7 +29,7 @@ public class InputHistory {
     public int Capacity() { return this.capacity; }
 
     // 取该帧的输入记录；槽位陈旧则原位 Reset 复用。
-    public InputFrame GetOrCreate(int frameIndex) {
+    public InputFrame? GetOrCreate(int frameIndex) {
         if (frameIndex < 0) { return null; }
         int slot = frameIndex % this.capacity;
         InputFrame f = this.frames[slot];
@@ -40,7 +40,7 @@ public class InputHistory {
     }
 
     // 取该帧的输入记录；没有（或已被覆盖）返回 null。
-    public InputFrame Get(int frameIndex) {
+    public InputFrame? Get(int frameIndex) {
         if (frameIndex < 0) { return null; }
         int slot = frameIndex % this.capacity;
         InputFrame f = this.frames[slot];

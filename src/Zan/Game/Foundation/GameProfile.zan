@@ -19,7 +19,7 @@ namespace Zan.Game.Foundation;
 //
 // 键是游戏自定的短字符串（"score"、"level"、"kills"……）。
 public class GameProfile {
-    GameSaveStore store;
+    GameSaveStore? store;
     Dictionary<string, long> bests;
     Dictionary<string, long> counters;
     Dictionary<string, bool> flags;
@@ -120,11 +120,11 @@ public class GameProfile {
         JsonValue fl = JsonValue.NewObject();
         foreach (string k in this.flags) { bool fv = false; if (this.flags.TryGetValue(k, out fv)) { fl.PutBool(k, fv); } }
         data.Put("flags", fl);
-        return this.store.Save(0, data);
+        return this.store!.Save(0, data);
     }
 
     void Read() {
-        JsonValue data = this.store.Load(0);
+        JsonValue? data = this.store!.Load(0);
         if (data == null || !data.IsObject()) { return; }
         GameProfile.ReadLongs(data.Get("bests"), this.bests);
         GameProfile.ReadLongs(data.Get("counters"), this.counters);

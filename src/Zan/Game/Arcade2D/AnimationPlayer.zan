@@ -6,7 +6,7 @@ namespace Zan.Game.Arcade2D;
 // 非循环片段播完后停在最后一帧并置 Finished；循环片段回到第 0 帧。
 // 需在每帧循环中手动调用 Update 传入流逝毫秒。
 public class AnimationPlayer {
-    public AnimationClip clip;
+    public AnimationClip? clip;
     public int frameIndex;
     public int elapsed;
     public bool playing;
@@ -35,16 +35,16 @@ public class AnimationPlayer {
             return;
         }
         this.elapsed = this.elapsed + deltaMilliseconds;
-        AnimationFrame frame = this.Current();
+        AnimationFrame? frame = this.Current();
         while (this.playing && frame != null
             && this.elapsed >= frame.Duration()) {
             this.elapsed = this.elapsed - frame.Duration();
             this.frameIndex = this.frameIndex + 1;
-            if (this.frameIndex >= this.clip.FrameCount()) {
-                if (this.clip.Loop()) {
+            if (this.frameIndex >= this.clip!.FrameCount()) {
+                if (this.clip!.Loop()) {
                     this.frameIndex = 0;
                 } else {
-                    this.frameIndex = this.clip.FrameCount() - 1;
+                    this.frameIndex = this.clip!.FrameCount() - 1;
                     this.playing = false;
                     this.finished = true;
                 }
@@ -54,9 +54,9 @@ public class AnimationPlayer {
     }
 
     // 当前帧；片段为 null 或无帧时返回 null。
-    public AnimationFrame Current() {
-        if (this.clip == null || this.clip.FrameCount() == 0) { return null; }
-        return this.clip.FrameAt(this.frameIndex);
+    public AnimationFrame? Current() {
+        if (this.clip == null || this.clip!.FrameCount() == 0) { return null; }
+        return this.clip!.FrameAt(this.frameIndex);
     }
 
     // 当前帧索引（非循环播完后停留在最后一帧的索引）。

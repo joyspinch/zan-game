@@ -45,7 +45,7 @@ public static class StaticMeshBaker {
         }
     }
 
-    private static void BakeBoxesSubset(InstanceBuffer boxes, List<int> indices, float uvSize, float tintMix, List<Mesh3D> meshes, List<float> bounds) {
+    private static void BakeBoxesSubset(InstanceBuffer boxes, List<int>? indices, float uvSize, float tintMix, List<Mesh3D> meshes, List<float> bounds) {
         Mesh3D m = new Mesh3D();
         float minX = 1e9f; float minY = 1e9f; float minZ = 1e9f;
         float maxX = -1e9f; float maxY = -1e9f; float maxZ = -1e9f;

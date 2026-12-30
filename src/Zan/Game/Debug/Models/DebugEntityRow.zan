@@ -37,7 +37,7 @@ public class DebugEntityRow {
     //
     // id 用**前缀**匹配而不是子串——"1" 不该命中 "21"，子串匹配会让
     // 实体一多就满屏都是"看起来相关"的行。
-    private static bool ContainsAsciiIgnoreCase(string hay, string needle) {
+    private static bool ContainsAsciiIgnoreCase(string? hay, string needle) {
         if (hay == null || needle == null) { return false; }
         int hLen = hay.Length;
         int nLen = needle.Length;

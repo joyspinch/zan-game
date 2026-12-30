@@ -52,7 +52,7 @@ public class Emitter {
     // 发射一个粒子。
     public void Spawn(ParticleSystem system) {
         if (system == null || this.config == null) { return; }
-        Particle p = system.Acquire();
+        Particle? p = system.Acquire();
         if (p == null) { return; }
         EmitterConfig c = this.config;
 

@@ -11,7 +11,7 @@ namespace Zan.Game.Core;
 // 0）、section（先播放 0..loopStart-1 的前奏一次，再循环
 // loopStart..末尾——例如施法前摇后接持续施法）。
 public class AnimPlayer {
-    public AnimClip clip;
+    public AnimClip? clip;
     public int dir;  // 当前朝向（0..dirs-1）
     public int frame;  // 当前方向内的帧（0..framesPerDir-1）
     public int accMs;  // 累计到下一帧步进的时间

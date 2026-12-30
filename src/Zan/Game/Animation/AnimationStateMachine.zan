@@ -77,11 +77,11 @@ public class AnimationStateMachine {
     public int TransitionCount() { return this.transitions.Count; }
 
     // 加一个状态（同名会覆盖旧状态）。
-    public AnimationState AddState(string name, AnimationClip clip) {
+    public AnimationState? AddState(string name, AnimationClip clip) {
         if (name == null || name == "") {
             throw new AnimationException("state name must not be empty");
         }
-        AnimationState existing = this.State(name);
+        AnimationState? existing = this.State(name);
         if (existing != null) {
             existing.Clip = clip;
             return existing;
@@ -93,7 +93,7 @@ public class AnimationStateMachine {
     }
 
     // 取状态（没有返回 null）。
-    public AnimationState State(string name) {
+    public AnimationState? State(string name) {
         if (name == null) { return null; }
         AnimationState s;
         if (!this.states.TryGetValue(name, out s)) { return null; }
@@ -175,12 +175,12 @@ public class AnimationStateMachine {
         bool evaluated = !this.fading;
         this.EvaluateTransitions();
 
-        AnimationState current = this.State(this.currentStateName);
+        AnimationState? current = this.State(this.currentStateName);
         this.currentTime = this.Advance(current, this.currentTime, dt);
 
         if (this.fading) {
-            AnimationState previous = this.State(this.previousStateName);
-            this.previousTime = this.Advance(previous, this.previousTime, dt);
+            AnimationState? previous = this.State(this.previousStateName);
+            this.previousTime = this.Advance(previous!, this.previousTime, dt);
         }
 
         this.ApplyPoses(skeleton, current);
@@ -235,7 +235,7 @@ public class AnimationStateMachine {
     }
 
     // 推进某个状态的时间（按状态的循环 / 速度设置）。
-    private float Advance(AnimationState state, float time, float dt) {
+    private float Advance(AnimationState? state, float time, float dt) {
         if (state == null || state.Clip == null) { return time; }
         float duration = state.Clip.Duration;
         if (duration <= 0.0f) { return 0.0f; }
@@ -251,7 +251,7 @@ public class AnimationStateMachine {
     }
 
     // 采样姿势并写回骨架。
-    private void ApplyPoses(Skeleton skeleton, AnimationState current) {
+    private void ApplyPoses(Skeleton skeleton, AnimationState? current) {
         int boneCount = skeleton.Count();
         this.currentBuffer.EnsureSize(boneCount);
         this.previousBuffer.EnsureSize(boneCount);
@@ -267,7 +267,7 @@ public class AnimationStateMachine {
             return;
         }
 
-        AnimationState previous = this.State(this.previousStateName);
+        AnimationState? previous = this.State(this.previousStateName);
         if (previous == null || previous.Clip == null) {
             for (int i = 0; i < boneCount; i = i + 1) {
                 skeleton.SetLocalPose(i, this.currentBuffer.At(i));

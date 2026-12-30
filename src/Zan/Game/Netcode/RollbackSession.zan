@@ -66,13 +66,13 @@ public class RollbackSession {
     public int DesyncCount() { return this.desyncs; }
 
     public int InputOf(int frameIndex, int playerId) {
-        InputFrame rec = this.inputs.Get(frameIndex);
+        InputFrame? rec = this.inputs.Get(frameIndex);
         if (rec == null) { return 0; }
         return rec.InputOf(playerId);
     }
 
     public bool IsAuthoritative(int frameIndex, int playerId) {
-        InputFrame rec = this.inputs.Get(frameIndex);
+        InputFrame? rec = this.inputs.Get(frameIndex);
         if (rec == null) { return false; }
         return rec.IsAuthoritative(playerId);
     }
@@ -90,7 +90,7 @@ public class RollbackSession {
 
     public int Advance(int localInput) {
         int frame = this.currentFrame + 1;
-        InputFrame rec = this.inputs.GetOrCreate(frame);
+        InputFrame? rec = this.inputs.GetOrCreate(frame);
         if (rec == null) { return this.currentFrame; }
 
         rec.SetAuthoritative(this.localPlayerId, localInput);
@@ -98,7 +98,7 @@ public class RollbackSession {
         this.FillRemoteInputs(rec, frame, true);
 
         if (this.captureFn != null) {
-            byte[] slotBuf = this.snapshots.AcquireSlotBuffer(frame);
+            byte[]? slotBuf = this.snapshots.AcquireSlotBuffer(frame);
             if (slotBuf != null) {
                 this.captureFn(slotBuf);
                 this.snapshots.CommitSlot(frame, slotBuf.Length);
@@ -127,7 +127,7 @@ public class RollbackSession {
             return true;
         }
 
-        InputFrame rec = this.inputs.GetOrCreate(frameIndex);
+        InputFrame? rec = this.inputs.GetOrCreate(frameIndex);
         if (rec == null || rec.IsAuthoritative(playerId)) { return false; }
 
         bool wasPrediction = frameIndex <= this.currentFrame;
@@ -171,7 +171,7 @@ public class RollbackSession {
 
         int replayed = 0;
         for (int f = start; f <= this.currentFrame; f = f + 1) {
-            InputFrame rec = this.inputs.Get(f);
+            InputFrame? rec = this.inputs.Get(f);
             if (rec == null) {
                 this.pendingResim = -1;
                 return -1;
@@ -186,7 +186,7 @@ public class RollbackSession {
             }
             // 同步更新重放中间帧的状态快照（直写环形槽位零拷贝）。
             if (f > start && this.captureFn != null) {
-                byte[] slotBuf = this.snapshots.AcquireSlotBuffer(f);
+                byte[]? slotBuf = this.snapshots.AcquireSlotBuffer(f);
                 if (slotBuf != null) {
                     this.captureFn(slotBuf);
                     this.snapshots.CommitSlot(f, slotBuf.Length);
@@ -238,7 +238,7 @@ public class RollbackSession {
         int floorFrame = frameIndex - this.inputs.Capacity();
         if (floorFrame < 0) { floorFrame = 0; }
         for (int f = frameIndex - 1; f >= floorFrame; f = f - 1) {
-            InputFrame rec = this.inputs.Get(f);
+            InputFrame? rec = this.inputs.Get(f);
             if (rec == null) { continue; }
             if (rec.IsAuthoritative(playerId)) { return rec.InputOf(playerId); }
         }

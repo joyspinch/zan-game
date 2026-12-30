@@ -155,7 +155,7 @@ public class TableSchema {
         for (int c = 0; c < this.columns.Count; c = c + 1) {
             TableColumn col = this.columns[c];
             if (col.kind != "ref") { continue; }
-            DataTable target = null;
+            DataTable target;
             if (!tables.TryGetValue(col.refTable, out target) || target == null) {
                 throw new Exception(place + ": " + col.key + ": unknown ref table '" + col.refTable + "'");
             }

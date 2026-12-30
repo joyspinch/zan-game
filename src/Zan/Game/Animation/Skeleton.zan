@@ -34,7 +34,7 @@ public class Skeleton {
     internal int cachedClipId;
     internal int cachedClipVer;
     internal int cachedClipBoneCount;
-    internal AnimationTrack[] cachedClipTracks;
+    internal AnimationTrack[] cachedClipTracks = new AnimationTrack[0];
 
     public Skeleton() {
         this.bones = new List<Bone>();
@@ -68,13 +68,13 @@ public class Skeleton {
     public int Count() { return this.bones.Count; }
 
     // 取骨骼（越界返回 null）。
-    public Bone At(int i) {
+    public Bone? At(int i) {
         if (i < 0 || i >= this.bones.Count) { return null; }
         return this.bones[i];
     }
 
     // 按名字取骨骼（没有返回 null）。
-    public Bone Find(string name) {
+    public Bone? Find(string name) {
         if (name == null) { return null; }
         int i = -1;
         if (!this.index.TryGetValue(name, out i)) { return null; }
@@ -338,7 +338,7 @@ public class Skeleton {
     }
 
     private Bone RequireBone(int boneIndex) {
-        Bone b = this.At(boneIndex);
+        Bone? b = this.At(boneIndex);
         if (b == null) {
             throw new AnimationException("bone index out of range: " + boneIndex.ToString());
         }

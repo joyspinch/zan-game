@@ -16,16 +16,16 @@ public class WfcTile {
     // 瓦片 id（内部用整数）。
     public int id;
     // 瓦片名（渲染层用，可为空）。
-    public string name;
+    public string? name;
     // 该瓦片在四个方向上"允许"与之相邻的瓦片 id 列表。
     // null 表示"不限制"（任何瓦片都能挨着）。
     //
     // **四个独立字段**而不是 `List<int>[]`——Zan 的泛型数组不能
     // 直接构造（`new List<int>[]` 不行），逐方向字段更直白也更快。
-    public List<int> allowUp;
-    public List<int> allowRight;
-    public List<int> allowDown;
-    public List<int> allowLeft;
+    public List<int>? allowUp;
+    public List<int>? allowRight;
+    public List<int>? allowDown;
+    public List<int>? allowLeft;
 
     public WfcTile(int id, string name) {
         this.id = id;
@@ -38,10 +38,10 @@ public class WfcTile {
 
     // 取某方向的允许列表（null = 不限制）。
     public List<int> AllowAt(int dir) {
-        if (dir == 0) { return this.allowUp; }
-        if (dir == 1) { return this.allowRight; }
-        if (dir == 2) { return this.allowDown; }
-        return this.allowLeft;
+        if (dir == 0) { return this.allowUp!; }
+        if (dir == 1) { return this.allowRight!; }
+        if (dir == 2) { return this.allowDown!; }
+        return this.allowLeft!;
     }
 
     // 设定某方向的允许列表（null = 不限制）。

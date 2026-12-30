@@ -52,7 +52,7 @@ public class ParticleSystem {
     public Particle Get(int index) { return this.particles[index]; }
 
     // 取一个粒子（从池里复用；已达容量上限时返回 null）。
-    public Particle Acquire() {
+    public Particle? Acquire() {
         if (this.particles.Count >= this.capacity) { return null; }
         int pooled = this.pool.Count;
         if (pooled > 0) {

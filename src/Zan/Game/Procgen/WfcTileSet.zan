@@ -44,8 +44,8 @@ public class WfcTileSet {
 
     // 设定"from 瓦片的 dir 方向允许的瓦片"。
     // allow 为 null = 该方向不限制。
-    public WfcTileSet Allow(int from, int dir, List<int> allow) {
-        WfcTile t = this.ById(from);
+    public WfcTileSet? Allow(int from, int dir, List<int> allow) {
+        WfcTile? t = this.ById(from);
         if (t == null) {
             throw new ArgumentException("unknown wfc tile id: " + from.ToString());
         }
@@ -59,13 +59,13 @@ public class WfcTileSet {
     }
 
     // 按索引取瓦片。
-    public WfcTile Get(int i) {
+    public WfcTile? Get(int i) {
         if (i < 0 || i >= this.tiles.Count) { return null; }
         return this.tiles[i];
     }
 
     // 按 id 取瓦片。
-    public WfcTile ById(int id) {
+    public WfcTile? ById(int id) {
         int idx = -1;
         if (!this.index.TryGetValue(id, out idx)) { return null; }
         if (idx < 0 || idx >= this.tiles.Count) { return null; }
@@ -93,7 +93,7 @@ public class WfcTileSet {
                 if (allowed == null) { continue; }
                 int back = WfcDirs.Opposite(dir);
                 for (int j = 0; j < allowed.Count; j = j + 1) {
-                    WfcTile b = this.ById(allowed[j]);
+                    WfcTile? b = this.ById(allowed[j]);
                     if (b == null) {
                         throw new ArgumentException("tile " + a.id.ToString()
                             + " allows unknown tile " + allowed[j].ToString());

@@ -31,14 +31,14 @@ public class WorldSnapshot {
         }
     }
 
-    public EntityNetState FindEntity(int entityId) {
+    public EntityNetState? FindEntity(int entityId) {
         EntityNetState found;
         if (this.byId.TryGetValue(entityId, out found)) { return found; }
         return null;
     }
 
     // 编码为紧凑小端二进制帧，适合经 KcpUdpServer / UDP 直接发送。
-    public byte[] Encode() {
+    public byte[]? Encode() {
         return WorldSnapshot.EncodeEntities(
             this.ServerTick, this.ServerTimeMs, this.LastAckInputSeq, this.Entities);
     }
@@ -80,7 +80,7 @@ public class WorldSnapshot {
     }
 
     // 直接将实体列表编码为二进制快照帧，免去构造临时 WorldSnapshot/Dictionary/Clone 开销。
-    public static byte[] EncodeEntities(int serverTick, int serverTimeMs, int lastAckInputSeq,
+    public static byte[]? EncodeEntities(int serverTick, int serverTimeMs, int lastAckInputSeq,
                                         List<EntityNetState> entities) {
         int count = entities != null ? entities.Count : 0;
         if (count > MAX_ENTITIES) { count = MAX_ENTITIES; }
@@ -89,7 +89,7 @@ public class WorldSnapshot {
         return buf;
     }
 
-    public static WorldSnapshot Decode(byte[] data) {
+    public static WorldSnapshot? Decode(byte[] data) {
         if (data == null || data.Length < HEADER_BYTES) { return null; }
         if (ReadI32(data, 0) != MAGIC) { return null; }
         int tick = ReadI32(data, 4);

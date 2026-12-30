@@ -4,7 +4,7 @@ namespace Zan.Game.Graphics;
 
 // 单个动作片段元数据（例如 "walk"、"attack"）。
 public class AnimationState {
-    public string name;
+    public string? name;
     public int startRow;  // 在图集中的起始行号（通常 8 方向各占一行）
     public int framesPerDir;  // 每个方向包含的连续动作帧数
     public double fps;  // 播放帧率（帧/秒）

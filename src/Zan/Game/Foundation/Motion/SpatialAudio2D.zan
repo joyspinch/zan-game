@@ -32,7 +32,7 @@ public class SpatialAudio2D {
         this.UpdateCachedMetrics();
     }
 
-    public static SpatialAudio2D Create(AudioBus bus, double spanW, double minD, double maxD) {
+    public static SpatialAudio2D? Create(AudioBus bus, double spanW, double minD, double maxD) {
         return new SpatialAudio2D(bus, spanW, minD, maxD);
     }
 
@@ -91,7 +91,7 @@ public class SpatialAudio2D {
     }
 
     // 在指定空间坐标处触发一次具有立体声空间感的音效。
-    public AudioVoice PlayAt(AudioClip clip, double sourceX, double sourceY, double baseGain, int loop) {
+    public AudioVoice? PlayAt(AudioClip clip, double sourceX, double sourceY, double baseGain, int loop) {
         if (clip == null || !clip.IsValid()) { return null; }
 
         double pan;

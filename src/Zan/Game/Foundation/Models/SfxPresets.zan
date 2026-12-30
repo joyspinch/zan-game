@@ -14,7 +14,7 @@ namespace Zan.Game.Foundation;
 // AddSynth）。参数刻意保持短促（≤0.5s）、峰值 ≤0.4，多个同时响也不爆音。
 public class SfxPresets {
     // 名字 → 配方；不认识的名字返回 null。
-    public static SynthOptions ByName(string name) {
+    public static SynthOptions? ByName(string name) {
         if (name == "click") { return SfxPresets.Click(); }
         if (name == "select") { return SfxPresets.Select(); }
         if (name == "coin") { return SfxPresets.Coin(); }

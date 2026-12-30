@@ -32,7 +32,7 @@ public class EmitterConfig {
     public int colorStart;
     public int colorEnd;
     // 尺寸曲线（可空）：非空时按寿命比例取曲线值 × 基础尺寸。
-    public Curve sizeCurve;
+    public Curve? sizeCurve;
     // 阻力（每秒比例）与重力缩放。
     public double drag;
     public double gravityScale;

@@ -86,7 +86,7 @@ public class GameSettings {
 
     public SettingItem ItemAt(int i) { return this.items[i]; }
 
-    public SettingItem Find(string key) {
+    public SettingItem? Find(string key) {
         for (int i = 0; i < this.items.Count; i = i + 1) {
             if (this.items[i].Key == key) { return this.items[i]; }
         }
@@ -96,32 +96,32 @@ public class GameSettings {
     public bool Has(string key) { return this.Find(key) != null; }
 
     public bool GetBool(string key) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null) { return false; }
         return item.Value == "true";
     }
 
     public int GetInt(string key) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null) { return 0; }
         return Convert.ToInt32(item.Value);
     }
 
     public double GetDouble(string key) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null) { return 0.0; }
         return Convert.ToDouble(item.Value);
     }
 
     public string GetText(string key) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null) { return ""; }
         return item.Value;
     }
 
     // 通用读值（不挑类型）：面板按声明顺序读当前值时用。
     public string ValueOf(string key) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null) { return ""; }
         return item.Value;
     }
@@ -130,7 +130,7 @@ public class GameSettings {
     // 越界 / 候选外 / 类型不符一律**忽略**并返回 false——面板的按钮
     // 只给合法候选，但调用方不该因此能写坏配置。
     public bool SetValue(string key, string value) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null) { return false; }
         if (item.Kind == SettingItem.KindBool) {
             if (value != "true" && value != "false") { return false; }
@@ -166,13 +166,13 @@ public class GameSettings {
     // 写值前按类型校验；不合法（越界 / 候选外 / 类型不符）就**忽略**，
     // 保持旧值——设置面板上的滑杆拖过头也不该把配置写坏。
     public void SetBool(string key, bool value) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null || item.Kind != SettingItem.KindBool) { return; }
         item.Value = value ? "true" : "false";
     }
 
     public void SetInt(string key, int value) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null || item.Kind != SettingItem.KindInt) { return; }
         if (item.IntMax > item.IntMin && (value < item.IntMin || value > item.IntMax)) { return; }
         string s = Convert.ToString(value);
@@ -187,7 +187,7 @@ public class GameSettings {
     }
 
     public void SetDouble(string key, double value) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null || item.Kind != SettingItem.KindDouble || !double.IsFinite(value)) { return; }
         if (item.DoubleMax > item.DoubleMin
             && (value < item.DoubleMin || value > item.DoubleMax)) { return; }
@@ -195,13 +195,13 @@ public class GameSettings {
     }
 
     public void SetText(string key, string value) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null || item.Kind != SettingItem.KindText) { return; }
         item.Value = value;
     }
 
     public void SetOption(string key, string value) {
-        SettingItem item = this.Find(key);
+        SettingItem? item = this.Find(key);
         if (item == null || item.Kind != SettingItem.KindOption) { return; }
         for (int i = 0; i < item.Options.Count; i = i + 1) {
             if (item.Options[i] == value) { item.Value = value; return; }
@@ -228,7 +228,7 @@ public class GameSettings {
             // 配置读取 I/O 异常，回退保持默认值
             return false;
         }
-        JsonValue root = null;
+        JsonValue? root = null;
         try {
             root = JsonValue.Parse(text);
         } catch (Exception _ex) {

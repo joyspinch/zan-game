@@ -50,7 +50,7 @@ public class SessionManager {
     }
 
     // 按 SessionId O(1) 查询
-    public Session GetBySessionId(long sId) {
+    public Session? GetBySessionId(long sId) {
         int idx = -1;
         if (this.idToIndex.TryGetValue(sId, out idx) && idx >= 0 && idx < this.count) {
             Session s = this.sessions[idx];
@@ -62,7 +62,7 @@ public class SessionManager {
     }
 
     // 按 PlayerId O(1) 查询（保留旧语义：优先返回已连接/有效会话）
-    public Session GetByPlayerId(long pId) {
+    public Session? GetByPlayerId(long pId) {
         if (pId <= 0L) { return null; }
         Session found;
         if (this.playerToSession.TryGetValue(pId, out found)) {
@@ -73,11 +73,11 @@ public class SessionManager {
 
     // 绑定 PlayerId
     public bool BindPlayer(long sId, long pId, string token) {
-        Session s = this.GetBySessionId(sId);
+        Session? s = this.GetBySessionId(sId);
         if (s == null || pId <= 0L) { return false; }
 
         // 如果旧连接已有同一 PlayerId，O(1) 顶号踢掉旧连接
-        Session old = this.GetByPlayerId(pId);
+        Session? old = this.GetByPlayerId(pId);
         if (old != null && old.sessionId != sId) {
             old.Close();
             this.RemoveSession(old.sessionId);
@@ -89,8 +89,8 @@ public class SessionManager {
     }
 
     // 断线重连申请：老会话接管并换新 SessionId（同步维护 O(1) 索引表）
-    public Session TryResume(long pId, long newSessionId, string token, long nowMs) {
-        Session old = this.GetByPlayerId(pId);
+    public Session? TryResume(long pId, long newSessionId, string token, long nowMs) {
+        Session? old = this.GetByPlayerId(pId);
         if (old == null) {
             return null;
         }

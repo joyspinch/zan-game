@@ -6,7 +6,7 @@ namespace Zan.Game.Debug;
 // 推断，格式化由喂数据的一方负责（引擎那边知道这个字段是血量还是坐标）。
 public class DebugFieldRow {
     // 字段名。
-    public string name;
+    public string? name;
     // 字段值的文本形式。
     public string value;
 
@@ -25,7 +25,7 @@ public class DebugFieldRow {
         return this.name + ": " + this.value;
     }
 
-    public static bool ContainsAsciiIgnoreCase(string hay, string needle) {
+    public static bool ContainsAsciiIgnoreCase(string? hay, string needle) {
         if (needle == null || needle.Length == 0) { return true; }
         if (hay == null || hay.Length < needle.Length) { return false; }
         int limit = hay.Length - needle.Length;
@@ -46,7 +46,7 @@ public class DebugFieldRow {
     // 命中过滤串（字段名或值里包含，大小写不敏感）。
     public bool Matches(string query) {
         if (query == null || query == "") { return true; }
-        return DebugFieldRow.ContainsAsciiIgnoreCase(this.name, query)
+        return DebugFieldRow.ContainsAsciiIgnoreCase(this.name!, query)
             || DebugFieldRow.ContainsAsciiIgnoreCase(this.value, query);
     }
 }
