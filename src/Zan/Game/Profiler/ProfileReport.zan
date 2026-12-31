@@ -147,7 +147,7 @@ public class ProfileReport {
             stutters.Append(r);
         }
         root.Set("stutters", stutters);
-        return JsonSerializer.Serialize(root);
+        return root.ToJson();
     }
 
     // 热点列表转 JSON 数组。
