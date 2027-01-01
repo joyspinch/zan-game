@@ -64,7 +64,7 @@ public sealed class LoftProfile {
     }
     public void Sample(double height,double[] ring) {
         if (ring==null || ring.Length<5 || !float.IsFinite((float)height) || height<data[0] || height>data[data.Length-5]) { throw new ArgumentException("invalid section"); }
-        if (controls!=null) { SampleSpline(height,ring); return; }
+        if (controls.Length > 0) { SampleSpline(height,ring); return; }
         int k=0;
         while (k+10<data.Length && data[k+5]<height) { k+=5; }
         double span=data[k+5]-data[k], t=(height-data[k])/span;
