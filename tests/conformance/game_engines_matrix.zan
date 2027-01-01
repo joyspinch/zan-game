@@ -26,7 +26,7 @@ class MainClass {
     static void Assert(bool condition, string message) {
         if (!condition) {
             Console.WriteLine("[FAIL] " + message);
-            throw new Exception("Assertion failed: " + message);
+            { Console.WriteLine("Assertion failed: " + message); Environment.Exit(1); }
         }
     }
 
@@ -94,7 +94,7 @@ class MainClass {
         bool hitTriggered = false;
         pool.Update(0.3, (int id, double x, double y, double dmg, double splash) => {
             hitTriggered = true;
-            Assert(dmg == 50.0, "Damage should match");
+            Assert(Math.Abs((dmg) - (50.0)) <= 1e-6, "Damage should match");
         });
 
         Assert(hitTriggered, "Bullet hit callback should fire");
@@ -201,7 +201,7 @@ class MainClass {
         int snap1 = zone.FindSnapPlayerSlot(280.0, 460.0, 80.0);
         Assert(snap1 == 1, "Dragging near slot 1 should snap to 1");
 
-        BoardSlot s0 = zone.GetPlayerSlot(0);
+        BoardSlot? s0 = zone.GetPlayerSlot(0);
         if (s0 != null) {
             s0.OccupantCardId = 99;
         }

@@ -74,9 +74,9 @@ class Program {
         JsonValue data = JsonValue.NewObject();
         data.PutInt("score", 42);
         Console.WriteLine("slotSaved=" + Convert.ToString(store.Save(0, data)));
-        JsonValue back = store.Load(0);
+        JsonValue? back = store.Load(0);
         Console.WriteLine("slotLoaded=" + (back != null ? Convert.ToString(back.Int("score", -1)) : "null"));
-        SaveSlotInfo info = store.Info(0);
+        SaveSlotInfo? info = store.Info(0);
         Console.WriteLine("slotInfo=" + (info != null ? Convert.ToString(info.Exists ? 1 : 0) : "null")
             + "," + (info != null ? Convert.ToString(info.Version) : "-1")
             + "," + (info != null ? Convert.ToString(info.SavedAt > 0 ? 1 : 0) : "-1"));
@@ -86,7 +86,7 @@ class Program {
         second.PutInt("score", 7);
         store.Save(0, second);
         File.WriteAllText(store.PathOf(0), "broken");
-        JsonValue fallback = store.Load(0);
+        JsonValue? fallback = store.Load(0);
         Console.WriteLine("fallback=" + (fallback != null ? Convert.ToString(fallback.Int("score", -1)) : "null"));
 
         // 删除

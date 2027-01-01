@@ -12,7 +12,7 @@ using System.Numerics;
 using Zan.Game.Render3D;
 
 class MaterialWatch {
-    public weak Material Value;
+    public weak Material? Value;
 }
 
 class Program {
@@ -140,7 +140,7 @@ class Program {
         RenderPlan plan = new RenderPlan(MakeCamera());
         plan.Build(root);
         Check(plan.Count() == 1, "scene-plan-one-item");
-        RenderItem item = plan.ItemAt(0);
+        RenderItem? item = plan.ItemAt(0);
         bool worldOk = false;
         if (item != null) {
             worldOk = Near(item.Model.M3, 1.0f) && Near(item.Model.M7, 2.0f)
@@ -283,10 +283,10 @@ class Program {
         // 排序：同网格相邻（网格号小的在前）。
         bool grouped = true;
         int firstMesh = 0;
-        RenderItem i0 = plan.ItemAt(0);
+        RenderItem? i0 = plan.ItemAt(0);
         if (i0 != null) { firstMesh = i0.MeshKey; }
         for (int i = 1; i < plan.Count(); i = i + 1) {
-            RenderItem it = plan.ItemAt(i);
+            RenderItem? it = plan.ItemAt(i);
             if (it == null) { grouped = false; }
         }
         Check(firstMesh == 1 && grouped, "plan-order-by-mesh");
@@ -320,8 +320,8 @@ class Program {
         p2.Build(root);
         bool same = p1.Count() == p2.Count();
         for (int i = 0; same && i < p1.Count(); i = i + 1) {
-            RenderItem a = p1.ItemAt(i);
-            RenderItem b = p2.ItemAt(i);
+            RenderItem? a = p1.ItemAt(i);
+            RenderItem? b = p2.ItemAt(i);
             if (a == null || b == null) { same = false; break; }
             if (a.MeshKey != b.MeshKey || a.Tint != b.Tint) { same = false; }
             for (int k = 0; k < 16; k = k + 1) {
@@ -341,7 +341,7 @@ class Program {
         RenderPlan tplan = new RenderPlan(MakeCamera());
         tplan.Build(troot);
         bool farFirst = false;
-        RenderItem ti0 = tplan.ItemAt(0);
+        RenderItem? ti0 = tplan.ItemAt(0);
         if (ti0 != null) { farFirst = ti0.NodeName == "far"; }
         Check(tplan.Count() == 2 && farFirst, "plan-transparent-far-to-near");
 
@@ -354,13 +354,13 @@ class Program {
         sp.AmbientBlue = 0.0f;
         sp.Build(sroot);
         int darkTint = 0;
-        RenderItem si = sp.ItemAt(0);
+        RenderItem? si = sp.ItemAt(0);
         if (si != null) { darkTint = si.Tint; }
         sp.Lights.Add(Light.DirectionalLight(1.0f, 1.0f, 1.0f, 1.0f,
                                             new Vector3(0.0f, -1.0f, 0.0f)));
         sp.Build(sroot);
         int litTint = 0;
-        RenderItem si2 = sp.ItemAt(0);
+        RenderItem? si2 = sp.ItemAt(0);
         if (si2 != null) { litTint = si2.Tint; }
         Check(darkTint != litTint, "plan-tint-follows-lighting");
         Check(si != null && si2 != null && si.Albedo == si2.Albedo,
@@ -458,11 +458,11 @@ class Program {
         sp.CpuShading = false;
         sp.Build(sroot);
         Check(sp.Count() == 5, "sortkey-count-5");
-        RenderItem s0 = sp.ItemAt(0);
-        RenderItem s1 = sp.ItemAt(1);
-        RenderItem s2 = sp.ItemAt(2);
-        RenderItem s3 = sp.ItemAt(3);
-        RenderItem s4 = sp.ItemAt(4);
+        RenderItem? s0 = sp.ItemAt(0);
+        RenderItem? s1 = sp.ItemAt(1);
+        RenderItem? s2 = sp.ItemAt(2);
+        RenderItem? s3 = sp.ItemAt(3);
+        RenderItem? s4 = sp.ItemAt(4);
         bool passOk = false;
         bool keyOk = false;
         if (s0 != null && s1 != null && s2 != null && s3 != null && s4 != null) {
@@ -499,7 +499,7 @@ class Program {
         instBuf.Clear();
         Mat4 vp = cam.ViewProjectionMatrix();
         for (int i = 0; i < visCount; i = i + 1) {
-            RenderItem it = plan1k.ItemAt(i);
+            RenderItem? it = plan1k.ItemAt(i);
             if (it != null) {
                 instBuf.Add(Mat4.Mul(vp, it.Model), it.Albedo);
             }
@@ -526,15 +526,15 @@ class Program {
         root.AddChild(a); root.AddChild(b);
         plan.Build(root);
         plan.Build(root);
-        RenderItem farItem = plan.ItemAt(300);
+        RenderItem? farItem = plan.ItemAt(300);
         Check(plan.Count() == 302 && farItem != null && farItem.NodeName == "b", "previous-order-stable");
         a.SetPosition(0.0f, 0.0f, -1.0f);
         plan.Build(root);
-        RenderItem equalItem = plan.ItemAt(300);
+        RenderItem? equalItem = plan.ItemAt(300);
         Check(equalItem != null && equalItem.NodeName == "a", "previous-order-equal-depth");
         root.Children[0].MeshKey = 6;
         plan.Build(root);
-        RenderItem lastSolid = plan.ItemAt(299);
+        RenderItem? lastSolid = plan.ItemAt(299);
         Check(lastSolid != null && lastSolid.MeshKey == 6, "previous-order-mesh-change");
         plan.Dispose();
     }
@@ -551,8 +551,8 @@ class Program {
             int largest = k == 0 ? 1 : (k >= 5 ? 40000 : 2);
             root.Children[0].MeshKey = largest;
             plan.Build(root);
-            RenderItem first = plan.ItemAt(0);
-            RenderItem last = plan.ItemAt(n - 1);
+            RenderItem? first = plan.ItemAt(0);
+            RenderItem? last = plan.ItemAt(n - 1);
             if (plan.Count() != n || first == null || last == null || first.MeshKey != 1 || last.MeshKey != largest) {
                 ordered = false;
             }
@@ -588,7 +588,7 @@ class Program {
             if (i == 0) { plan.BuildFromSoA(world); }
         }
         plan.BuildFromSoA(world);
-        RenderItem tail = plan.ItemAt(1024);
+        RenderItem? tail = plan.ItemAt(1024);
         Check(plan.Count() == 1025 && tail != null && Near(tail.Model.M3, 0.25f), "plan-soa-growth");
         world.Clear();
         plan.BuildFromSoA(world);

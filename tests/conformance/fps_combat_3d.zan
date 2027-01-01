@@ -350,8 +350,8 @@ public class FpsCombat3DTests {
         Check("qbvh.axis_aligned_ray", okEdge && Near(edgeHit.Distance, 15.0f, 0.005f));
 
         // 2. 验证多线程无锁并发 QBVH 查询（4 个后台线程共享同一个 StaticMeshBvh3D，零锁、零外部 Scratch）
-        AtomicInt workerDone = new AtomicInt(0);
-        AtomicInt workerPass = new AtomicInt(0);
+        using AtomicInt workerDone = new AtomicInt(0);
+        using AtomicInt workerPass = new AtomicInt(0);
         for (int w = 0; w < 4; w = w + 1) {
             Thread.Start(() => {
                 bool localOk = true;

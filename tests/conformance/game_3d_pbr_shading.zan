@@ -59,10 +59,10 @@ class GamePbrShadingTest {
         int legacyFront = Shoot(cv, renderer, plan, root, front);
         int legacyGraze = Shoot(cv, renderer, plan, root, graze);
 
-        cv.SetPbrShading3D(true, 1.0f, 1, 1.0f);
+        CanvasGameExtensions.SetPbrShading3D(cv, true, 1.0f, 1, 1.0f);
         int pbrFront = Shoot(cv, renderer, plan, root, front);
         int pbrGraze = Shoot(cv, renderer, plan, root, graze);
-        cv.SetPbrShading3D(false, 1.0f, 1, 1.0f);
+        CanvasGameExtensions.SetPbrShading3D(cv, false, 1.0f, 1, 1.0f);
         int backFront = Shoot(cv, renderer, plan, root, front);
 
         bool restored = Math.Abs(backFront - legacyFront) <= 2;
@@ -73,7 +73,7 @@ class GamePbrShadingTest {
         Console.WriteLine("pbr-lambert-grazing-falloff: " + (lambert ? "1" : "0"));
 
         // PBR 天空：顶部偏蓝、太阳方向远亮于顶部、地面暗
-        cv.SetPbrShading3D(true, 1.0f, 1, 1.0f);
+        CanvasGameExtensions.SetPbrShading3D(cv, true, 1.0f, 1, 1.0f);
         Camera3D skyCam = new Camera3D();
         skyCam.Position = new Vector3(0.0f, 0.0f, 0.0f);
         skyCam.Target = new Vector3(0.0f, 0.0f, -1.0f);
@@ -87,7 +87,7 @@ class GamePbrShadingTest {
         int top = zan_gui_read_pixel(cv.SurfaceId(), 64, 6);
         int sun = zan_gui_read_pixel(cv.SurfaceId(), 64, 28);   // 太阳仰角 17.7°，纵向 FOV 60° → 第 28 行
         int ground = zan_gui_read_pixel(cv.SurfaceId(), 64, 120);
-        cv.SetPbrShading3D(false, 1.0f, 1, 1.0f);
+        CanvasGameExtensions.SetPbrShading3D(cv, false, 1.0f, 1, 1.0f);
         bool skyOk = drawn == 1 && B(top) > R(top) && Lum(sun) > Lum(top) + 40 && Lum(ground) < Lum(top);
         Console.WriteLine("pbr-sky-sun-visible: " + (skyOk ? "1" : "0"));
     }

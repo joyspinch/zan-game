@@ -17,6 +17,13 @@ public class InputMapper {
     public double dragStartScreenX;
     public double dragStartScreenY;
 
+    // 移动端虚拟模拟轴（摇杆移动/瞄准 + 双指缩放增量）
+    public double moveAxisX;
+    public double moveAxisY;
+    public double aimAxisX;
+    public double aimAxisY;
+    public double pinchZoomDelta;
+
     // 按键状态表（256 个虚拟键码）
     public bool[] keyState;
     public bool[] keyJustPressed;
@@ -27,12 +34,24 @@ public class InputMapper {
     public int[] actionKeyBindings;
     public int actionCount;
 
+    // 虚拟触控动作状态表（最多支持 32 个虚拟按键动作，与键位绑定自动融合）
+    public string[] virtualActionNames;
+    public bool[] virtualActionDown;
+    public bool[] virtualActionJustPressed;
+    public bool[] virtualActionJustReleased;
+    public int virtualActionCount;
+
     public InputMapper() {
         this.screenMouseX = 0.0;
         this.screenMouseY = 0.0;
         this.isLeftMouseDown = false;
         this.isRightMouseDown = false;
         this.isDragging = false;
+        this.moveAxisX = 0.0;
+        this.moveAxisY = 0.0;
+        this.aimAxisX = 0.0;
+        this.aimAxisY = 0.0;
+        this.pinchZoomDelta = 0.0;
 
         this.keyState = new bool[256];
         this.keyJustPressed = new bool[256];
@@ -41,6 +60,12 @@ public class InputMapper {
         this.actionNames = new string[32];
         this.actionKeyBindings = new int[32];
         this.actionCount = 0;
+
+        this.virtualActionNames = new string[32];
+        this.virtualActionDown = new bool[32];
+        this.virtualActionJustPressed = new bool[32];
+        this.virtualActionJustReleased = new bool[32];
+        this.virtualActionCount = 0;
     }
 
     public static InputMapper Create() {
@@ -122,9 +147,81 @@ public class InputMapper {
         this.isDragging = false;
     }
 
+    // 设置移动端虚拟摇杆移动轴（范围 -1.0 ~ 1.0）。
+    public void SetMoveAxis(double x, double y) {
+        this.moveAxisX = x < -1.0 ? -1.0 : (x > 1.0 ? 1.0 : x);
+        this.moveAxisY = y < -1.0 ? -1.0 : (y > 1.0 ? 1.0 : y);
+    }
+
+    // 设置移动端虚拟瞄准/镜头轴（范围 -1.0 ~ 1.0）。
+    public void SetAimAxis(double x, double y) {
+        this.aimAxisX = x < -1.0 ? -1.0 : (x > 1.0 ? 1.0 : x);
+        this.aimAxisY = y < -1.0 ? -1.0 : (y > 1.0 ? 1.0 : y);
+    }
+
+    // 读取融合后的统一二维移动轴（自动合并虚拟摇杆与键盘 WASD/方向键，并归一化斜向长度）。
+    public void GetMoveAxis(out double mx, out double my) {
+        double kx = 0.0;
+        double ky = 0.0;
+        if (this.keyState[65] || this.keyState[37]) { kx = kx - 1.0; } // A / Left
+        if (this.keyState[68] || this.keyState[39]) { kx = kx + 1.0; } // D / Right
+        if (this.keyState[87] || this.keyState[38]) { ky = ky - 1.0; } // W / Up
+        if (this.keyState[83] || this.keyState[40]) { ky = ky + 1.0; } // S / Down
+        double x = kx != 0.0 ? kx : this.moveAxisX;
+        double y = ky != 0.0 ? ky : this.moveAxisY;
+        double lenSq = x * x + y * y;
+        if (lenSq > 1.0) {
+            double inv = 1.0 / Math.Sqrt(lenSq);
+            x = x * inv;
+            y = y * inv;
+        }
+        mx = x;
+        my = y;
+    }
+
+    // 设置移动端虚拟技能/交互按键状态，自动驱动 IsActionDown 与 IsActionJustPressed。
+    public void SetVirtualButton(string action, bool isDown) {
+        if (action == null || action == "") { return; }
+        int idx = -1;
+        for (int i = 0; i < this.virtualActionCount; i = i + 1) {
+            if (this.virtualActionNames[i] == action) { idx = i; break; }
+        }
+        if (idx < 0) {
+            if (this.virtualActionCount >= this.virtualActionNames.Length) { return; }
+            idx = this.virtualActionCount;
+            this.virtualActionNames[idx] = action;
+            this.virtualActionCount = this.virtualActionCount + 1;
+        }
+        bool prev = this.virtualActionDown[idx];
+        if (isDown && !prev) { this.virtualActionJustPressed[idx] = true; }
+        if (!isDown && prev) { this.virtualActionJustReleased[idx] = true; }
+        this.virtualActionDown[idx] = isDown;
+    }
+
+    // 累加移动端双指捏合缩放增量。
+    public void OnPinchZoom(double delta) {
+        this.pinchZoomDelta = this.pinchZoomDelta + delta;
+    }
+
+    // 消费并返回本帧累计的双指捏合缩放增量。
+    public double ConsumePinchZoom() {
+        double d = this.pinchZoomDelta;
+        this.pinchZoomDelta = 0.0;
+        return d;
+    }
+
     public void ReleaseAll() {
         this.ReleaseKeys();
         this.CancelPointer();
+        this.moveAxisX = 0.0;
+        this.moveAxisY = 0.0;
+        this.aimAxisX = 0.0;
+        this.aimAxisY = 0.0;
+        this.pinchZoomDelta = 0.0;
+        for (int i = 0; i < this.virtualActionCount; i = i + 1) {
+            if (this.virtualActionDown[i]) { this.virtualActionJustReleased[i] = true; }
+            this.virtualActionDown[i] = false;
+        }
     }
 
     // 在每帧末尾清除瞬态单次击发标记。
@@ -133,9 +230,13 @@ public class InputMapper {
             keyJustPressed[i] = false;
             keyJustReleased[i] = false;
         }
+        for (int i = 0; i < this.virtualActionCount; i = i + 1) {
+            this.virtualActionJustPressed[i] = false;
+            this.virtualActionJustReleased[i] = false;
+        }
     }
 
-    // 查询指定动作当前是否处于按住状态。
+    // 查询指定动作当前是否处于按住状态（同时兼容键位绑定与移动端虚拟按钮）。
     public bool IsActionDown(string action) {
         if (action == null) { return false; }
         for (int i = 0; i < actionCount; i = i + 1) {
@@ -143,14 +244,24 @@ public class InputMapper {
                 return true;
             }
         }
+        for (int i = 0; i < virtualActionCount; i = i + 1) {
+            if (virtualActionNames[i] == action && virtualActionDown[i]) {
+                return true;
+            }
+        }
         return false;
     }
 
-    // 查询指定动作是否在当前帧刚刚按下（多键绑定采用 OR 逻辑）。
+    // 查询指定动作是否在当前帧刚刚按下（多键绑定与虚拟按钮采用 OR 逻辑）。
     public bool IsActionJustPressed(string action) {
         if (action == null) { return false; }
         for (int i = 0; i < actionCount; i = i + 1) {
             if (actionNames[i] == action && keyJustPressed[actionKeyBindings[i]]) {
+                return true;
+            }
+        }
+        for (int i = 0; i < virtualActionCount; i = i + 1) {
+            if (virtualActionNames[i] == action && virtualActionJustPressed[i]) {
                 return true;
             }
         }

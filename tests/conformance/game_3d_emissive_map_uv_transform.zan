@@ -118,7 +118,7 @@ class Game3DEmissiveMapUvTransformTest {
             + "\"images\":[{\"name\":\"glow_img\"}],"
             + "\"textures\":[{\"source\":0}],"
             + "\"materials\":[{\"name\":\"neon\",\"emissiveFactor\":[1.0,0.5,0.25],\"emissiveTexture\":{\"index\":0}}]}";
-        GltfModel model = GltfLoader.LoadGltfBytes(Encoding.UTF8.GetBytes(gltfJson), null, "");
+        GltfModel? model = GltfLoader.LoadGltfBytes(Encoding.UTF8.GetBytes(gltfJson), null, "");
         bool gltfOk = model != null && model.MaterialCount == 1
             && model.Materials[0].EmissiveTextureIndex == 0
             && model.Materials[0].EmissiveR > 0.99f

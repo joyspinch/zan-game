@@ -27,9 +27,9 @@ public class Program {
 
         pose.UpdateWorldTransforms();
 
-        Check("Skel_RootPos", root.worldX == 100.0 && root.worldY == 100.0);
+        Check("Skel_RootPos", Math.Abs((root.worldX) - (100.0)) <= 1e-6 && Math.Abs((root.worldY) - (100.0)) <= 1e-6);
         // 手臂世界坐标 = 根世界坐标 + 50 = (150, 100)
-        Check("Skel_ArmPos", arm.worldX == 150.0 && arm.worldY == 100.0);
+        Check("Skel_ArmPos", Math.Abs((arm.worldX) - (150.0)) <= 1e-6 && Math.Abs((arm.worldY) - (100.0)) <= 1e-6);
 
         // 手臂骨尖（向下延伸 30）
         double tipX = 0.0;

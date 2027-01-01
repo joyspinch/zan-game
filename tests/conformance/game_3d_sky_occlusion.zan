@@ -38,13 +38,13 @@ class GameSkyOcclusionTest {
         cv.SetLights3D(new float[] { 0.0f, 1.0f, 0.0f }, new float[] { 0.0f, 0.0f, 0.0f }, new float[] { 0.0f, 0.0f, 0.0f });
         cv.SetHemisphereAmbient3D(true, 0.55f, 0.65f, 0.85f, 0.4f, 0.38f, 0.35f);
         cv.SetSkyHorizon3D(0.9f, 0.88f, 0.84f);
-        cv.SetPbrShading3D(true, 1.0f, 1, 1.0f);
+        CanvasGameExtensions.SetPbrShading3D(cv, true, 1.0f, 1, 1.0f);
 
         DrawFloor(cv, floor, vp);
         int leftBefore = Lum(zan_gui_read_pixel(cv.SurfaceId(), 32, 64));
         int rightBefore = Lum(zan_gui_read_pixel(cv.SurfaceId(), 96, 64));
 
-        int began = cv.SkyOcclusionBegin(512, 0.0f, 0.0f, 8.0f, 6.0f, -1.0f);
+        int began = CanvasGameExtensions.SkyOcclusionBegin(cv, 512, 0.0f, 0.0f, 8.0f, 6.0f, -1.0f);
         cv.ShadowDraw(roof, Mat4.Identity());
         cv.ShadowDraw(floor, Mat4.Identity());
         int ended = cv.SkyOcclusionEnd();
@@ -56,7 +56,7 @@ class GameSkyOcclusionTest {
         cv.SetSkyOcclusion3D(false, 1.0f);
         DrawFloor(cv, floor, vp);
         int leftOff = Lum(zan_gui_read_pixel(cv.SurfaceId(), 32, 64));
-        cv.SetPbrShading3D(false, 1.0f, 1, 1.0f);
+        CanvasGameExtensions.SetPbrShading3D(cv, false, 1.0f, 1, 1.0f);
 
         Console.WriteLine("skyocc-pass-ran: " + (began == 1 && ended == 1 ? "1" : "0"));
         Console.WriteLine("skyocc-roofed-darker: " + (leftAfter + 25 < leftBefore ? "1" : "0"));

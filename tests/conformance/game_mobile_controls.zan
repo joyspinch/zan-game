@@ -20,10 +20,10 @@ class Program {
         InputMap input = new InputMap();
         MobileControlPad pad = MobileControlPad.CreateDualThumbFps(1280.0f, 720.0f, 44.0f, 0.0f, 44.0f, 24.0f);
         VirtualStick stick = pad.PrimaryStick();
-        TouchButton fire = pad.Button("fire");
-        TouchButton ads = pad.Button("ads");
-        TouchButton nade = pad.Button("nade");
-        if (stick == null || fire == null || ads == null || nade == null) { throw new Exception("missing dual-thumb controls"); }
+        TouchButton? fire = pad.Button("fire");
+        TouchButton? ads = pad.Button("ads");
+        TouchButton? nade = pad.Button("nade");
+        if (stick == null || fire == null || ads == null || nade == null) { { Console.WriteLine("missing dual-thumb controls"); Environment.Exit(1); } }
 
         // 帧1：左拇指(id=1)落左区，右拇指(id=2)按开火键，第3指(id=3)按开镜(Toggle)
         router.BeginFrame();
@@ -48,7 +48,7 @@ class Program {
             + ",sprint=" + Convert.ToString(input.Down("Sprint") ? 1 : 0)
             + ",fire=" + Convert.ToString(input.Down("Fire") ? 1 : 0)
             + ",ads=" + Convert.ToString(input.Down("AltFire") ? 1 : 0)
-            + ",passLook=" + Convert.ToString(pad.LookPad.LookDx > 0.0f && pad.LookPad.LookDy < 0.0f ? 1 : 0));
+            + ",passLook=" + Convert.ToString(pad.LookPad!.LookDx > 0.0f && pad.LookPad!.LookDy < 0.0f ? 1 : 0));
 
         // 帧3：左拇指滑出左区到右半屏依然锁定归属；第2指松开结束开火；第4指按下自由划屏区转视角
         router.BeginFrame();
@@ -60,7 +60,7 @@ class Program {
         pad.Step(router, input);
         Console.WriteLine("f3_stickLock=" + Convert.ToString(stick.Active && stick.AxisX > 0.9f ? 1 : 0)
             + ",fireOff=" + Convert.ToString(!input.Down("Fire") ? 1 : 0)
-            + ",lookDx=" + Convert.ToString(pad.LookPad.LookDx > 20.0f ? 1 : 0));
+            + ",lookDx=" + Convert.ToString(pad.LookPad!.LookDx > 20.0f ? 1 : 0));
 
         // 帧4：手雷 SlideCancel 测试（按住滑入取消区再松手 => Cancelled=1, Released=0）
         router.BeginFrame();
@@ -91,8 +91,8 @@ class Program {
         // 帧6：鼠标模拟触控测试
         TouchRouter simRouter = new TouchRouter();
         MobileControlPad platPad = MobileControlPad.CreateActionPlatformer(1280.0f, 720.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        TouchButton actA = platPad.Button("action_a");
-        if (actA == null) { throw new Exception("missing action_a"); }
+        TouchButton? actA = platPad.Button("action_a");
+        if (actA == null) { { Console.WriteLine("missing action_a"); Environment.Exit(1); } }
         simRouter.BeginFrame();
         simRouter.FeedSimulatedMouse(true, true, false, actA.CenterX(), actA.CenterY(), 300);
         platPad.Step(simRouter, input);
@@ -139,20 +139,20 @@ class Program {
         string exported = pad.ExportLayout();
         MobileControlPad pad2 = MobileControlPad.CreateDualThumbFps(1280.0f, 720.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         pad2.ImportLayout(exported);
-        TouchButton fire2 = pad2.Button("fire");
-        TouchButton fireL2 = pad2.Button("fire_left");
-        if (fire2 == null || fireL2 == null) { throw new Exception("missing imported buttons"); }
+        TouchButton? fire2 = pad2.Button("fire");
+        TouchButton? fireL2 = pad2.Button("fire_left");
+        if (fire2 == null || fireL2 == null) { { Console.WriteLine("missing imported buttons"); Environment.Exit(1); } }
         TouchRouter touch = new TouchRouter();
         touch.ProcessTouchDown(18, fire2.CenterX(), fire2.CenterY(), 200);
         fire2.Update(touch);
-        if (!fire2.Held) { throw new Exception("touch button did not capture"); }
+        if (!fire2.Held) { { Console.WriteLine("touch button did not capture"); Environment.Exit(1); } }
         fire2.Enabled = false;
         fire2.Update(touch);
         if (fire2.Held || !fire2.Cancelled || fire2.Released || touch.OwnerOf(18) != 0) {
-            throw new Exception("disabled touch button must cancel and release ownership");
+            { Console.WriteLine("disabled touch button must cancel and release ownership"); Environment.Exit(1); }
         }
         fire2.Update(touch);
-        if (fire2.Cancelled) { throw new Exception("touch cancellation repeated"); }
+        if (fire2.Cancelled) { { Console.WriteLine("touch cancellation repeated"); Environment.Exit(1); } }
         bool roundTripOk = MathF.Abs(fire2.CenterX() - fire.CenterX()) < 2.0f
             && MathF.Abs(fire2.Scale - fire.Scale) < 0.02f
             && fireL2.CenterY() < 220.0f;

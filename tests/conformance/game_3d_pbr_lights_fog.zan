@@ -151,7 +151,7 @@ class Game3DPbrLightsFogTest {
         renderer.Draw(cv, plan3m);
         if (tested != mattePixel || G(green) < G(mattePixel) + 80 ||
             zan_gui_read_pixel(cv.SurfaceId(), 64, 64) != mattePixel) {
-            throw new Exception("diffuse instance material transition");
+            { Console.WriteLine("diffuse instance material transition"); Environment.Exit(1); }
         }
         bool specOk = lumGlossy > lumMatte + 55;
         Console.WriteLine("gpu-pbr-specular: " + Convert.ToString(specOk ? 1 : 0));

@@ -12,7 +12,7 @@ public class VaultSim : IReplaySim {
     public int minted;
     public int spent;
     public int frame;
-    DeterministicRandom rng;
+    DeterministicRandom rng = new DeterministicRandom(0L);
 
     public void Reset(long seed) {
         gold = 10;
@@ -84,9 +84,9 @@ public class Program {
 
         ReplayResult bad = Replay.Fuzz(new VaultSim(), "VaultSim", 7, 500, Reckless, 0);
         Console.WriteLine("fuzz reckless: " + bad.Describe());
-        Console.WriteLine("failure replay frames: " + bad.log.frames);
+        Console.WriteLine("failure replay frames: " + bad.log!.frames);
         Console.WriteLine("failure replay reproduces: "
-            + Replay.Verify(new VaultSim(), ReplayLog.Parse(bad.log.ToText())).Describe());
+            + Replay.Verify(new VaultSim(), ReplayLog.Parse(bad.log!.ToText())).Describe());
 
         Console.WriteLine("fuzz jammer: " + Replay.Fuzz(new VaultSim(), "VaultSim", 7, 500, Jammer, 0).Describe());
         Console.WriteLine("fuzz idle: " + Replay.Fuzz(new VaultSim(), "VaultSim", 7, 500, Idle, 60).Describe());

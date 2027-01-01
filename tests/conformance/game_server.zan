@@ -55,18 +55,18 @@ public class GameServerTests {
         payload[3] = 40;
 
         Packet p1 = Packet.Create(1001, 1, 99999L, payload);
-        byte[] encoded = PacketFramer.Encode(p1);
+        byte[] encoded = PacketFramer.Encode(p1)!;
         CheckEq("packet-encoded-len", (long)encoded.Length, 24L);
 
         PacketFramer framer = new PacketFramer();
         // 模拟拆包：先喂前 10 字节（半包）
         framer.Feed(encoded, 0, 10);
-        Packet polled1 = framer.Poll();
+        Packet? polled1 = framer.Poll();
         Check("framer-half-packet-null", polled1 == null);
 
         // 模拟粘包：喂入剩下的 14 字节 + 另一个空包 20 字节
         Packet p2 = Packet.CreateEmpty(1002, 2, 88888L);
-        byte[] encoded2 = PacketFramer.Encode(p2);
+        byte[] encoded2 = PacketFramer.Encode(p2)!;
 
         byte[] combined = new byte[14 + encoded2.Length];
         for (int i = 0; i < 14; i = i + 1) {
@@ -79,7 +79,7 @@ public class GameServerTests {
         framer.Feed(combined, 0, combined.Length);
 
         // 依次弹出两个包
-        Packet out1 = framer.Poll();
+        Packet? out1 = framer.Poll();
         Check("framer-out1-not-null", out1 != null);
         if (out1 != null) {
             CheckEq("framer-out1-opcode", (long)out1.opCode, 1001L);
@@ -93,7 +93,7 @@ public class GameServerTests {
             }
         }
 
-        Packet out2 = framer.Poll();
+        Packet? out2 = framer.Poll();
         Check("framer-out2-not-null", out2 != null);
         if (out2 != null) {
             CheckEq("framer-out2-opcode", (long)out2.opCode, 1002L);
@@ -125,7 +125,7 @@ public class GameServerTests {
         Check("session-disconnected", s1.state == Session.STATE_DISCONNECTED);
 
         // 重连申请
-        Session resumed = mgr.TryResume(5001L, 102L, "token-abc", 1500L);
+        Session? resumed = mgr.TryResume(5001L, 102L, "token-abc", 1500L);
         Check("session-resume-ok", resumed != null);
         if (resumed != null) {
             CheckEq("session-new-id", resumed.sessionId, 102L);
@@ -148,7 +148,7 @@ public class GameServerTests {
 
     // 3. 测试 Core 层的 Actor 调度模型
     private static void TestActorSystem() {
-        ActorSystem sys = new ActorSystem();
+        using ActorSystem sys = new ActorSystem();
         TestEchoActor a1 = new TestEchoActor(1001L);
         TestEchoActor a2 = new TestEchoActor(1002L);
 
@@ -202,7 +202,7 @@ public class GameServerTests {
         CheckEq("aoi-near1-has-2", near1[0], 2L);
 
         // 实体 2 从 (60, 60) 跨越移动到 (850, 850) -> 格子 (8, 8)
-        AoiDiff diff = grid.Move(2L, 850.0f, 850.0f);
+        AoiDiff? diff = grid.Move(2L, 850.0f, 850.0f);
         Check("aoi-diff-not-null", diff != null);
         if (diff != null) {
             // 实体 2 应该离开实体 1 的视野，进入实体 3 的视野
@@ -213,14 +213,14 @@ public class GameServerTests {
         }
 
         // 实体 1 离开场景
-        long[] left = grid.Leave(1L);
+        long[] left = grid.Leave(1L)!;
         CheckEq("aoi-leave-count", (long)left.Length, 0L); // 此时 1 周围已无任何实体
     }
 
     // 5. 测试 Room 房间对局与生命周期
     private static void TestRoomLifecycle() {
         RoomManager rm = new RoomManager();
-        Room room = rm.CreateRoom(888L, 2);
+        Room? room = rm.CreateRoom(888L, 2);
         Check("room-created", room != null);
         if (room != null) {
             CheckEq("room-state-waiting", (long)room.state, (long)Room.STATE_WAITING);
@@ -282,7 +282,7 @@ public class GameServerTests {
         CheckEq("router-remote-code", (long)retRemote, 2L);
         CheckEq("router-outbound-count", (long)router.OutboundCount(), 1L);
 
-        RemotePacket outP = router.PollOutbound();
+        RemotePacket? outP = router.PollOutbound();
         Check("router-outbound-packet", outP != null);
         if (outP != null) {
             CheckEq("router-outbound-target-node", (long)outP.targetNodeId, 2L);

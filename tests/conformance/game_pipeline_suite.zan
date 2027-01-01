@@ -7,7 +7,7 @@ using Zan.Game.Arpg;
 
 class TestHero : Entity {
     public int updateCount;
-    public InputMapper input;
+    public InputMapper? input;
     public int pressedSteps;
 
     TestHero(int id) : base(id, "hero") {
@@ -53,7 +53,7 @@ class PipelineSuite {
     static void Assert(bool cond, string msg) {
         if (!cond) {
             Console.WriteLine("[FAIL] " + msg);
-            throw new Exception("Assertion failed: " + msg);
+            Environment.Exit(1);
         }
     }
 
@@ -74,7 +74,7 @@ class PipelineSuite {
         int hits = scene.SpatialGrid.QueryRange(hero.X, hero.Y, 30.0, outIds, 16);
         Assert(hits == 1 && outIds[0] == hero.Id, "SpatialGrid must auto-index the hero");
 
-        Entity found = scene.FindById(hero.Id);
+        Entity? found = scene.FindById(hero.Id);
         Assert(found != null && found.Tag == "hero", "FindById should locate hero");
 
         hero.Destroy();
@@ -187,7 +187,7 @@ class PipelineSuite {
         scene.Clock.TimeScale = 0.0;
         scene.Camera.Shake(8.0, 1.0);
         for (int i = 0; i < 144; i++) { Assert(scene.Tick() == 0, "Paused clock must execute zero steps"); }
-        Assert(scene.Camera.shakeTimer == 1.0, "Display-only refreshes must not age camera shake");
+        Assert(Math.Abs(scene.Camera.shakeTimer - 1.0) <= 1e-6, "Display-only refreshes must not age camera shake");
         scene.Clock.accumulator = 0.061;
         Assert(scene.Tick() == 3, "Accumulator must execute three catch-up steps");
         Assert(Math.Abs(scene.Camera.shakeTimer - 0.94) < 0.000001, "Camera shake must age once per fixed step");

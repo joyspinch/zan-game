@@ -5,7 +5,6 @@ using Zan.Drawing.Imaging;
 using System.Numerics;
 using System.Text;
 using Zan.Gui;
-using Zan.Gui.Graphics.Gl;
 using Zan.Game.Animation;
 using Zan.Game.Assets;
 using Zan.Game.Graphics;
@@ -181,14 +180,15 @@ class Game3DGltfAnimShadowTest {
     }
 
     static void Main() {
+        try {
         // 1. 生成内嵌 PNG + GLB 并解析动画与纹理元数据
         byte[] png = MakeBluePng4x4();
         byte[] glb = BuildAnimatedTexturedGlb(png);
-        GltfModel model = GltfLoader.LoadGlb(glb);
-        AnimationClip clip = model != null ? model.FindAnimation("SlideRight") : null;
+        GltfModel? model = GltfLoader.LoadGlb(glb);
+        AnimationClip? clip = model != null ? model.FindAnimation("SlideRight") : null;
         bool parseOk = model != null
             && model.PrimitiveCount == 1 && model.Primitives[0].IsSkinned
-            && model.Skeleton != null && model.Skeleton.Count() == 2
+            && model!.Skeleton != null && model!.Skeleton!.Count() == 2
             && model.AnimationCount == 1 && clip != null
             && clip.TrackCount() == 1 && clip.Duration >= 0.99f
             && model.ImageCount == 1 && model.TextureCount == 1
@@ -239,7 +239,7 @@ class Game3DGltfAnimShadowTest {
         // 3. 端到端验证：GLB AnimationClip -> Skeleton -> SetBones3D -> ShadowDrawSkinned 动态阴影跟随骨骼移动
         bool skinnedShadowOk = false;
         if (model != null && recvHandle > 0 && skinHandle > 0 && clip != null) {
-            PoseBuffer poseBuf = new PoseBuffer(model.Skeleton.Count());
+            PoseBuffer poseBuf = new PoseBuffer(model!.Skeleton!.Count());
 
             // Pose A (t = 0.0): 蒙皮网格居中 X in [-0.3, +0.3] -> 阴影落在中心 (64,64)，右侧 (102,64) 受光
             clip.ApplyTo(model.Skeleton, 0.0f, poseBuf);
@@ -279,6 +279,7 @@ class Game3DGltfAnimShadowTest {
         if (!parseOk || !texSampleOk || !skinnedShadowOk) {
             throw new Exception("glTF animation, texture or shadow regression (see checks above)");
         }
+            } catch (Exception ex) { Console.WriteLine(ex.Message); Environment.Exit(1); }
     }
 
     static void CheckScaledNormals(Canvas cv) {

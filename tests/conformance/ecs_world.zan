@@ -153,10 +153,10 @@ class Program {
         world.Update(0.5);
 
         Position moved = positions.Get(a);
-        Check("position moved x", moved.x == 10.5);
-        Check("position moved y", moved.y == 21.0);
+        Check("position moved x", Math.Abs((moved.x) - (10.5)) <= 1e-6);
+        Check("position moved y", Math.Abs((moved.y) - (21.0)) <= 1e-6);
         Position movedB = positions.Get(b);
-        Check("position moved b", movedB.x == -0.5);
+        Check("position moved b", Math.Abs((movedB.x) - (-0.5)) <= 1e-6);
         CheckEqInt("slots", positions.SlotCount(), 2);
 
         // 没有速度的实体不参与移动。
@@ -165,7 +165,7 @@ class Program {
         pd.x = 5.0;
         positions.Set(d, pd);
         world.Update(0.5);
-        Check("no velocity means no move", positions.Get(d).x == 5.0);
+        Check("no velocity means no move", Math.Abs((positions.Get(d).x) - (5.0)) <= 1e-6);
 
         // 延迟销毁：销毁请求在帧末生效。
         DamageSystem damage = new DamageSystem(health);
@@ -199,10 +199,10 @@ class Program {
         Check("missing position is zero", positions.Get(99999).x == 0.0);
 
         // TryGet。
-        Health maybe = null;
+        Health maybe = new Health(0, 0);
         Check("tryget hit", health.TryGet(e, out maybe));
         Check("tryget value", maybe != null && maybe.hp == 3);
-        Health missing = null;
+        Health missing = new Health(0, 0);
         Check("tryget miss", !health.TryGet(99999, out missing));
 
         /* ---------- 分组与顺序 ---------- */

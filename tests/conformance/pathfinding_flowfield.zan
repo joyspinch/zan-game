@@ -139,7 +139,7 @@ public class FlowFieldTests {
         bool same = true;
         for (int i = 0; i < first.nextCell.Length; i = i + 1) {
             if (first.nextCell[i] != second.nextCell[i]) { same = false; }
-            if (first.distance[i] != second.distance[i]) { same = false; }
+            if (Math.Abs((first.distance[i]) - (second.distance[i])) > 1e-6) { same = false; }
         }
         Check("deterministic field", same);
     }

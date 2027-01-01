@@ -175,8 +175,8 @@ class Game3DScenePipelineTest {
 
         // 1. GltfModel.InstantiateScene 一键生成场景树（含蒙皮不透明节点 + BLEND 透明节点）
         byte[] glb = BuildMultiLayerGlb();
-        GltfModel model = GltfLoader.LoadGlb(glb);
-        if (model == null) { throw new Exception("Failed to load the multi-layer GLB fixture"); }
+        GltfModel? model = GltfLoader.LoadGlb(glb);
+        if (model == null) { { Console.WriteLine("Failed to load the multi-layer GLB fixture"); Environment.Exit(1); } }
         SceneNode gltfRoot = GltfSceneBuilder.InstantiateScene(model, cv, "pipe");
         bool instOk = gltfRoot.Children.Count == 2
             && gltfRoot.Children[0].IsSkinned && gltfRoot.Children[0].Layer == 0
@@ -245,9 +245,9 @@ class Game3DScenePipelineTest {
         renderer.ShadowFocus = new Vector3(0.0f, 0.0f, -1.0f);
 
         // Frame 1 (t = 0.0): hero 在 X=0 -> 阴影落在墙上 X=+1.0（像素 x ≈ 84, y = 64）
-        AnimationClip clip = model.FindAnimation("MoveRight");
-        if (clip == null) { throw new Exception("Missing MoveRight animation in the GLB fixture"); }
-        PoseBuffer poseBuf = new PoseBuffer(model.Skeleton.Count());
+        AnimationClip? clip = model.FindAnimation("MoveRight");
+        if (clip == null) { { Console.WriteLine("Missing MoveRight animation in the GLB fixture"); Environment.Exit(1); } }
+        PoseBuffer poseBuf = new PoseBuffer(model.Skeleton!.Count());
         clip.ApplyTo(model.Skeleton, 0.0f, poseBuf);
         plan.Build(world);
         cv.Clear(unchecked((int)0xFF000000));

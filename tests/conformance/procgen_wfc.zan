@@ -80,7 +80,7 @@ public class ProcgenTests {
             }
         }
         Check("wfc-all-tiles-valid", allSet);
-        CheckEq("wfc-result-length", s.Result().Length, 64L);
+        CheckEq("wfc-result-length", s.Result()!.Length, 64L);
     }
 
     private static void TestWfcRulesHold() {
@@ -106,8 +106,8 @@ public class ProcgenTests {
         WfcSolver b = new WfcSolver(ts, 6, 6, 777L);
         a.Solve();
         b.Solve();
-        int[] ra = a.Result();
-        int[] rb = b.Result();
+        int[] ra = a.Result()!;
+        int[] rb = b.Result()!;
         bool same = true;
         for (int i = 0; i < ra.Length; i = i + 1) {
             if (ra[i] != rb[i]) { same = false; break; }
@@ -117,7 +117,7 @@ public class ProcgenTests {
         // 不同种子 → 不同结果（否则随机源没生效）
         WfcSolver c = new WfcSolver(ts, 6, 6, 778L);
         c.Solve();
-        int[] rc = c.Result();
+        int[] rc = c.Result()!;
         bool differs = false;
         for (int i = 0; i < ra.Length; i = i + 1) {
             if (ra[i] != rc[i]) { differs = true; break; }
@@ -174,7 +174,7 @@ public class ProcgenTests {
 
     /* ---------- 关卡拼接 ---------- */
 
-    private static LevelStitcher.Chunk MakeChunk(string id, int w, int h, int tile, string leftExit, string rightExit) {
+    private static LevelStitcher.Chunk MakeChunk(string id, int w, int h, int tile, string? leftExit, string? rightExit) {
         int[] tiles = new int[w * h];
         for (int i = 0; i < tiles.Length; i = i + 1) { tiles[i] = tile; }
         string[] exits = new string[4];
@@ -192,7 +192,7 @@ public class ProcgenTests {
         CheckEq("stitch-error-empty", st.error.Length, 0L);
         CheckEq("stitch-width", st.width, 7L);
         CheckEq("stitch-height", st.height, 2L);
-        CheckEq("stitch-tiles", st.tiles.Length, 14L);
+        CheckEq("stitch-tiles", st.tiles!.Length, 14L);
         CheckEq("stitch-order", st.order.Count, 3L);
         // 第一块是 a
         Check("stitch-first-is-a", st.order[0] == "a");

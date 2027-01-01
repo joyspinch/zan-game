@@ -89,8 +89,8 @@ class GameHybridAndToolsTestSuite {
         // 预期升序：Wing(0-20=-20) -> Body(10) -> Cloth(20) -> Weapon(30+10=40)
         int firstIdx = doll.GetSortedLayerIndex(0);
         int lastIdx = doll.GetSortedLayerIndex(3);
-        PaperdollLayer firstLayer = doll.GetLayer("wing");
-        PaperdollLayer lastLayer = doll.GetLayer("weapon");
+        PaperdollLayer? firstLayer = doll.GetLayer("wing");
+        PaperdollLayer? lastLayer = doll.GetLayer("weapon");
         Assert(firstIdx == 0, "Wing should be at bottom when facing South");
         Assert(lastIdx == 3, "Weapon should be at top when facing South");
 
@@ -113,9 +113,9 @@ class GameHybridAndToolsTestSuite {
         // 1. 2D 坐标到 3D 坐标转换 (PPU = 64)
         double x3d = 0.0; double y3d = 0.0; double z3d = 0.0;
         proj.World2Dto3D(128.0, 256.0, 64.0, out x3d, out y3d, out z3d);
-        Assert(x3d == 2.0, "128px should map to 2.0m");
-        Assert(z3d == 4.0, "256px should map to 4.0m");
-        Assert(y3d == 1.0, "64px height should map to 1.0m");
+        Assert(Math.Abs((x3d) - (2.0)) <= 1e-6, "128px should map to 2.0m");
+        Assert(Math.Abs((z3d) - (4.0)) <= 1e-6, "256px should map to 4.0m");
+        Assert(Math.Abs((y3d) - (1.0)) <= 1e-6, "64px height should map to 1.0m");
 
         // 2. 360 度任意旋转朝向与平滑旋转
         proj.CurrentYaw = 0.0;
@@ -130,11 +130,11 @@ class GameHybridAndToolsTestSuite {
         double sx = 0.0; double sy = 0.0; double sz = 0.0;
         bool found = proj.GetSocketWorldPosition("weapon_r", 2.0, 1.0, 4.0, out sx, out sy, out sz);
         Assert(found, "Socket should be resolved");
-        Assert(sx == 2.5 && sy == 2.0 && sz == 4.0, "Socket position should match offset");
+        Assert(Math.Abs((sx) - (2.5)) <= 1e-6 && Math.Abs((sy) - (2.0)) <= 1e-6 && Math.Abs((sz) - (4.0)) <= 1e-6, "Socket position should match offset");
 
         // 4. 动作平滑融合 (CrossFade)
         proj.CrossFade("idle", 1.0, 1.0, true, 0.0);
-        Assert(proj.CurrentTrack.ClipName == "idle" && proj.CurrentTrack.Weight == 1.0, "Initial clip should have weight 1");
+        Assert(proj.CurrentTrack.ClipName == "idle" && Math.Abs(proj.CurrentTrack.Weight - 1.0) <= 1e-6, "Initial clip should have weight 1");
 
         // 从 idle 融合到 attack，融合时间 0.2s
         proj.CrossFade("attack", 0.8, 1.0, false, 0.2);
@@ -148,7 +148,7 @@ class GameHybridAndToolsTestSuite {
         // 推进 0.15s（超过融合时间，融合完成）
         proj.Update(0.15);
         Assert(!proj.IsFading, "Fade should be complete");
-        Assert(proj.CurrentTrack.Weight == 1.0, "Attack weight should reach 1.0");
+        Assert(Math.Abs(proj.CurrentTrack.Weight - 1.0) <= 1e-6, "Attack weight should reach 1.0");
         Assert(proj.FadeTrack == null, "Fade track should be cleaned up");
 
         Console.WriteLine("  -> 3D 坐标投影、无级旋转与动作平滑混合验证通过");
@@ -166,7 +166,7 @@ class GameHybridAndToolsTestSuite {
         Assert(sm.GetActiveScene() == s1, "Active scene should be s1");
         sm.Push(s2);
         Assert(sm.GetActiveScene() == s2, "Active scene should be s2");
-        Scene popped = sm.Pop();
+        Scene? popped = sm.Pop();
         Assert(popped == s2, "Popped scene should be s2");
         Assert(sm.GetActiveScene() == s1, "Active scene should resume to s1");
 

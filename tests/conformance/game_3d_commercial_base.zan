@@ -151,7 +151,7 @@ class Game3DCommercialBaseTest {
 
     private static bool TestGltfAndSkeleton(out GltfModel outModel) {
         byte[] glb = BuildSampleGlb();
-        GltfModel model = GltfLoader.LoadGlb(glb);
+        GltfModel? model = GltfLoader.LoadGlb(glb);
         outModel = model;
         if (model == null) { return false; }
         if (model.PrimitiveCount != 2 || model.MaterialCount != 1) { return false; }
@@ -162,29 +162,29 @@ class Game3DCommercialBaseTest {
 
         GltfPrimitive p0 = model.Primitives[0];
         GltfPrimitive p1 = model.Primitives[1];
-        if (p0.IsSkinned || p0.Mesh == null || p0.Mesh.VertexCount() != 3 || p0.Mesh.IndexCount() != 3) {
+        if (p0.IsSkinned || p0.Mesh == null || p0.Mesh!.VertexCount() != 3 || p0.Mesh!.IndexCount() != 3) {
             return false;
         }
         // 验证自动计算的法线朝 +Z
-        float[] v0 = p0.Mesh.VertexArray();
+        float[] v0 = p0.Mesh!.VertexArray();
         if (!Near(v0[3], 0.0f, 0.001f) || !Near(v0[4], 0.0f, 0.001f) || !Near(v0[5], 1.0f, 0.001f)) {
             return false;
         }
 
-        if (!p1.IsSkinned || p1.SkinnedMesh == null || p1.SkinnedMesh.VertexCount() != 3
-            || p1.SkinnedMesh.StrideFloats() != 16) {
+        if (!p1.IsSkinned || p1.SkinnedMesh == null || p1.SkinnedMesh!.VertexCount() != 3
+            || p1.SkinnedMesh!.StrideFloats() != 16) {
             return false;
         }
-        float[] vs = p1.SkinnedMesh.VertexArray();
+        float[] vs = p1.SkinnedMesh!.VertexArray();
         // 顶点 1 的权重应为 (0.5, 0.5, 0, 0)，关节为 (0, 1, 0, 0)
         if (!Near(vs[16 + 8], 0.0f, 0.001f) || !Near(vs[16 + 9], 1.0f, 0.001f)
             || !Near(vs[16 + 12], 0.5f, 0.001f) || !Near(vs[16 + 13], 0.5f, 0.001f)) {
             return false;
         }
 
-        if (model.Skeleton == null || model.Skeleton.Count() != 2) { return false; }
-        Bone b0 = model.Skeleton.At(0);
-        Bone b1 = model.Skeleton.At(1);
+        if (model.Skeleton == null || model.Skeleton!.Count() != 2) { return false; }
+        Bone? b0 = model.Skeleton!.At(0);
+        Bone? b1 = model.Skeleton!.At(1);
         if (b0 == null || b1 == null || b0.Name != "root" || b1.Name != "arm"
             || b1.ParentIndex != 0) {
             return false;
@@ -192,7 +192,7 @@ class Game3DCommercialBaseTest {
 
         // 平移 arm 骨骼 (+0.4, 0, 0)，验证蒙皮矩阵列 3 包含该位移
         Transform3D armPose = new Transform3D(new Vector3(0.4f, 1.0f, 0.0f), Quaternion.Identity, Vector3.One);
-        model.Skeleton.SetLocalPose(1, armPose);
+        model.Skeleton!.SetLocalPose(1, armPose);
         float[] boneMats = SkinnedMesh3D.BuildBoneMatrices(model.Skeleton);
         if (boneMats.Length != 32) { return false; }
         // Bone 0 保持单位矩阵；Bone 1 蒙皮位移应为 (+0.4, 0, 0)
@@ -261,7 +261,7 @@ class Game3DCommercialBaseTest {
         c.ShadowClear();
 
         // 4. GPU 骨骼蒙皮绘制：对比绑定姿势（对称中心）与 arm 骨骼右移 +0.4 后的像素质心 X
-        model.Skeleton.ResetToBindPose();
+        model.Skeleton!.ResetToBindPose();
         c.Clear(bg);
         int setBind = c.SetBones3D(model.Skeleton);
         int drawBind = c.DrawMesh3DSkinned(skinnedHandle, id, id, unchecked((int)0xFF40FF40), "");
@@ -269,7 +269,7 @@ class Game3DCommercialBaseTest {
         int bindCentroidX = RenderedCentroidX(c.SurfaceId(), bg, out bindCount);
 
         Transform3D shiftedPose = new Transform3D(new Vector3(0.4f, 1.0f, 0.0f), Quaternion.Identity, Vector3.One);
-        model.Skeleton.SetLocalPose(1, shiftedPose);
+        model.Skeleton!.SetLocalPose(1, shiftedPose);
         c.Clear(bg);
         int setShift = c.SetBones3D(model.Skeleton);
         int drawShift = c.DrawMesh3DSkinned(skinnedHandle, id, id, unchecked((int)0xFF40FF40), "");
@@ -290,7 +290,7 @@ class Game3DCommercialBaseTest {
     }
 
     static void Main() {
-        GltfModel model = null;
+        GltfModel model = new GltfModel();
         bool gltfOk = TestGltfAndSkeleton(out model);
         bool gpuOk = gltfOk && TestGpu3DPipeline(model);
         Console.WriteLine("gltf-glb-skeleton: " + Convert.ToString(gltfOk ? 1 : 0));

@@ -55,7 +55,7 @@ class Program {
         // 4. Cards & ActionQueue
         CardDefinition def = new CardDefinition("strike", "Strike", 1, "attack");
         CardDeck deck = new CardDeck(100);
-        CardInstance card = deck.Add(def);
+        CardInstance? card = deck.Add(def);
         if (card != null) {
             Console.WriteLine("card=" + card.Definition().Id() + ":cost=" + Convert.ToString(card.Definition().Cost()));
         }

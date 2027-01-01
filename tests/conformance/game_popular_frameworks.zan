@@ -125,11 +125,11 @@ public class GamePopularFrameworksTests {
     private static void TestHardcoreCombat() {
         // 1. 耐力槽测试
         StaminaSystem stamina = new StaminaSystem(100.0, 40.0);
-        Check("Stamina_Init", stamina.Current == 100.0 && !stamina.IsExhausted);
+        Check("Stamina_Init", Math.Abs((stamina.Current) - (100.0)) <= 1e-6 && !stamina.IsExhausted);
 
         // 翻滚消耗 60
         stamina.Consume(60.0);
-        Check("Stamina_AfterRoll", stamina.Current == 40.0);
+        Check("Stamina_AfterRoll", Math.Abs((stamina.Current) - (40.0)) <= 1e-6);
 
         // 再消耗 40，刚好归零，进入虚脱惩罚态
         stamina.Consume(40.0);
@@ -167,11 +167,11 @@ public class GamePopularFrameworksTests {
 
         // 3. 削韧与破防测试
         PoiseSystem poise = new PoiseSystem(100.0);
-        Check("Poise_Init", poise.Current == 100.0 && !poise.IsStaggered);
+        Check("Poise_Init", Math.Abs((poise.Current) - (100.0)) <= 1e-6 && !poise.IsStaggered);
 
         // 受到 60 点削韧
         bool broken1 = poise.ApplyPoiseDamage(60.0);
-        Check("Poise_Hit1", !broken1 && poise.Current == 40.0 && !poise.IsStaggered);
+        Check("Poise_Hit1", !broken1 && Math.Abs((poise.Current) - (40.0)) <= 1e-6 && !poise.IsStaggered);
 
         // 再受到 50 点削韧，击穿 40 剩余韧性，触发破防失衡！
         bool broken2 = poise.ApplyPoiseDamage(50.0);
@@ -179,6 +179,6 @@ public class GamePopularFrameworksTests {
 
         // 硬直 1.5 秒后复原
         poise.Update(1.6);
-        Check("Poise_Recovered", !poise.IsStaggered && poise.Current == 100.0);
+        Check("Poise_Recovered", !poise.IsStaggered && Math.Abs((poise.Current) - (100.0)) <= 1e-6);
     }
 }

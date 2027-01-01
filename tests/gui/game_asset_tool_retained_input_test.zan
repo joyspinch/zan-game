@@ -30,7 +30,7 @@ class GameAssetRetainedWitness {
 
 class GameAssetToolRetainedInputTest {
     static void Check(bool ok, string label) {
-        if (!ok) { throw new Exception(label); }
+        if (!ok) { { Console.WriteLine(label); Environment.Exit(1); } }
     }
 
     static void RunScoped(GameAssetRetainedWitness witness) {

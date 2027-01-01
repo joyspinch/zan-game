@@ -160,7 +160,7 @@ class Game3DSonarHalftoneDecalTest {
 
         bool evictedOk = pool.ActiveCount() == 3 && pool.EvictedCount == 1 && pool.FindById(1) == null;
         pool.Step(3.0f); // #2 剩余 1.0s / fadeOut 2.0s -> alpha = 0.5
-        DecalInstance3D d2 = pool.FindById(2);
+        DecalInstance3D? d2 = pool.FindById(2);
         bool fadeOk = d2 != null && d2.CurrentAlpha() > 0.49f && d2.CurrentAlpha() < 0.51f;
 
         int exp = pool.Step(1.5f); // #2 过期清除

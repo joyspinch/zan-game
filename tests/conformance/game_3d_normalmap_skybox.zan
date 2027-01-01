@@ -126,7 +126,7 @@ class Game3DNormalMapSkyboxTest {
 
         // 4. glTF 2.0 normalTexture + emissiveFactor 解析端到端验证
         string gltfJson = "{\"asset\":{\"version\":\"2.0\"},\"materials\":[{\"name\":\"brick\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.8,0.6,0.5,1.0],\"metallicFactor\":0.15,\"roughnessFactor\":0.65},\"normalTexture\":{\"index\":0,\"scale\":1.75},\"emissiveFactor\":[0.2,0.8,0.4]}]}";
-        GltfModel model = GltfLoader.LoadGltfBytes(Encoding.UTF8.GetBytes(gltfJson), null, "");
+        GltfModel? model = GltfLoader.LoadGltfBytes(Encoding.UTF8.GetBytes(gltfJson), null, "");
         bool gltfOk = model != null && model.Materials.Count == 1
             && model.Materials[0].NormalTextureIndex == 0
             && model.Materials[0].NormalScale > 1.74f && model.Materials[0].NormalScale < 1.76f

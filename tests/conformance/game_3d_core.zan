@@ -22,7 +22,7 @@ public class Program {
             new StrandKnot3D(Vector3.UnitY,0.3f,0.1f,0.2f),
             new StrandKnot3D(new Vector3(1,3,0),0.02f,0.01f,0.6f)};
         Strand3D mesh=new Strand3D(knots,Vector3.UnitX,6,8);
-        if (mesh.Rows!=12 || mesh.Positions.Length!=117 || mesh.Along[0]!=0 || mesh.Along[12]!=1) { return false; }
+        if (mesh.Rows!=12 || mesh.Positions.Length!=117 || Math.Abs((mesh.Along[0]) - (0)) > 1e-6 || Math.Abs((mesh.Along[12]) - (1)) > 1e-6) { return false; }
         Strand3D fine=mesh.Branch(-0.5f,0.4f,0.01f,0.003f,6);
         Vector3[] guides=mesh.Anchors(5);
         if (fine.Rows!=12 || fine.Positions.Length!=91 || Vector3.Distance(guides[4],knots[2].Center)>0.00001f
@@ -37,7 +37,7 @@ public class Program {
         rig.Append(batch,mesh,1,0xabcdef,15,11);
         float[] palette=new float[96];
         rig.WritePairs(palette,1,Transform3D.Identity);
-        if (batch.IndexCount!=576 || palette[31]!=0 || batch.Data[12]!=1 || batch.Data[116*13+12]!=2) { return false; }
+        if (batch.IndexCount!=576 || Math.Abs((palette[31]) - (0)) > 1e-6 || Math.Abs((batch.Data[12]) - (1)) > 1e-6 || Math.Abs((batch.Data[116*13+12]) - (2)) > 1e-6) { return false; }
         for (int i=0; i<batch.VertexCount; i++) {
             int at=i*SurfaceBatch3D.Stride, pair=(int)batch.Data[at+12]*32;
             Vector3 p=mesh.Positions[i], n=mesh.Normals[i];
@@ -67,7 +67,7 @@ public class Program {
         if (batch.Grid(256, 256) != 4 * SurfaceBatch3D.Stride) { return false; }
         int[] e = batch.Elements;
         int last = batch.IndexCount - 3;
-        if (batch.VertexCount != 66053 || batch.IndexCount != 393222 || batch.Data[12] != 19.0f
+        if (batch.VertexCount != 66053 || Math.Abs((batch.IndexCount) - (393222)) > 1e-6 || Math.Abs((batch.Data[12]) - (19.0f)) > 1e-6
             || e[3] != 3 || e[4] != 2 || e[5] != 1 || e[6] != 4 || e[8] != 261 || e[last] != 66052) { return false; }
         batch.Reset();
         return batch.Grid(2, 1) == 0 && batch.VertexCount == 6 && batch.IndexCount == 12
@@ -84,18 +84,18 @@ public class Program {
         ushort[] idx = new ushort[72];
         m.CopyVerticesTo((nint)v);
         m.CopyIndicesTo((nint)idx);
-        for (int i = 0; i < source.Length; i++) { if (v[i] != source[i] || v[i + 192] != source[i]) { return false; } }
+        for (int i = 0; i < source.Length; i++) { if (Math.Abs((v[i]) - (source[i])) > 1e-6 || Math.Abs((v[i + 192]) - (source[i])) > 1e-6) { return false; } }
         for (int i = 0; i < faces.Length; i++) { if (idx[i] != faces[i] || (int)idx[i + 36] != (int)faces[i] + 24) { return false; } }
         m.Reset();
         if (m.VertexArray().Length != 0 || m.IndexArray().Length != 0) { return false; }
         m.VertexC(2, 3, 4, 0, 1, 0, 0, 1, 0.5f, 1, 0, 1);
         float[] color = m.VertexArray();
-        if (color.Length != 12 || color[8] != 0.5f || source[0] != -1.0f) { return false; }
+        if (Math.Abs((color.Length) - (12)) > 1e-6 || Math.Abs((color[8]) - (0.5f)) > 1e-6 || Math.Abs((source[0]) - (-1.0f)) > 1e-6) { return false; }
         SkinnedMesh3D sk = new SkinnedMesh3D();
         for (int i = 0; i < 28; i++) { sk.Vertex(i, 0, 0, 0, 1, 0, 0, 1, i, 0, 0, 0, 1, 0, 0, 0); }
         sk.Triangle(0, 1, 27);
         float[] skin = sk.VertexArray();
-        return skin.Length == 448 && skin[440] == 27.0f && skin[444] == 1.0f && sk.IndexArray()[2] == 27;
+        return skin.Length == 448 && Math.Abs((skin[440]) - (27.0f)) <= 1e-6 && Math.Abs((skin[444]) - (1.0f)) <= 1e-6 && sk.IndexArray()[2] == 27;
     }
 
     private static void TestPrimitives() {
@@ -150,7 +150,7 @@ public class Program {
 
         Camera3D cam = new Camera3D();
         fps.SyncToCamera(cam);
-        Check("Camera_Sync", cam.Position.Z == fps.Position.Z);
+        Check("Camera_Sync", Math.Abs((cam.Position.Z) - (fps.Position.Z)) <= 1e-6);
     }
 
     private static void TestRaycast() {

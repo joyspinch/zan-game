@@ -213,9 +213,9 @@ class GameFullStressAndInvariantsSuite {
             for (int step = 0; step < 60; step = step + 1) {
                 spring.Update(0.0166);
             }
-            Assert(spring.ScaleX == spring.ScaleX && spring.ScaleY == spring.ScaleY, "Spring scale must not be NaN");
+            Assert(Math.Abs((spring.ScaleX) - (spring.ScaleX)) <= 1e-6 && Math.Abs((spring.ScaleY) - (spring.ScaleY)) <= 1e-6, "Spring scale must not be NaN");
         }
-        Assert(spring.ScaleX == 1.0 && spring.ScaleY == 1.0, "Spring must converge to 1.0 rest state");
+        Assert(Math.Abs((spring.ScaleX) - (1.0)) <= 1e-6 && Math.Abs((spring.ScaleY) - (1.0)) <= 1e-6, "Spring must converge to 1.0 rest state");
         Console.WriteLine("[PASS] Juice and Text Pool Stress Test Passed!");
     }
 

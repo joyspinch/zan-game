@@ -42,18 +42,18 @@ class Program {
                 dt = dt + clock.ConsumeStep();
                 callbacks = callbacks + 1;
             }
-            if (clock.Alpha() < 0.0 || clock.Alpha() >= 1.0) { throw new Exception("alpha range"); }
+            if (clock.Alpha() < 0.0 || clock.Alpha() >= 1.0) { { Console.WriteLine("alpha range"); Environment.Exit(1); } }
         }
         if (callbacks != rate * 10 || dt != 10000 || clock.Alpha() != 0.0
             || Math.Abs(clock.StepSeconds() * (double)rate - 1.0) > 0.000001) {
-            throw new Exception("fixed step drift");
+            { Console.WriteLine("fixed step drift"); Environment.Exit(1); }
         }
         clock.SetPaused(true);
-        if (clock.Advance(999) != 0) { throw new Exception("paused clock"); }
+        if (clock.Advance(999) != 0) { { Console.WriteLine("paused clock"); Environment.Exit(1); } }
         clock.SetPaused(false);
-        if (clock.Advance(10000) != 6) { throw new Exception("unbounded catchup"); }
+        if (clock.Advance(10000) != 6) { { Console.WriteLine("unbounded catchup"); Environment.Exit(1); } }
         clock.Reset();
-        if (clock.HasStep() || clock.Alpha() != 0.0) { throw new Exception("reset clock"); }
+        if (clock.HasStep() || clock.Alpha() != 0.0) { { Console.WriteLine("reset clock"); Environment.Exit(1); } }
     }
 
     static void Main() {

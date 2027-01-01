@@ -4,7 +4,6 @@ using Zan.Game;
 using System.Collections.Generic;
 using System.Numerics;
 using Zan.Gui;
-using Zan.Gui.Graphics.Gl;
 using Zan.Game.Graphics;
 using Zan.Game.Graphics.Gpu;
 using Zan.Game.Render3D;
@@ -144,12 +143,12 @@ class Game3DLitInstancingParityTest {
         GameGpuFrameStats.Reset();
         c.Clear(bg);
         c.ShadowBegin(128, lightVP);
-        int ok = c.ShadowDrawBatch(mesh, buf.Ptr, count);
+        int ok = CanvasGameExtensions.ShadowDrawBatch(c, mesh, buf.Ptr, count);
         c.ShadowEnd();
         c.BeginFrame3D();
         int expected = 4;
         if (c.DepthPrePassBegin(vp) == 1) {
-            ok = ok + c.DepthPrePassDrawBatch(mesh, buf.Ptr, count);
+            ok = ok + CanvasGameExtensions.DepthPrePassDrawBatch(c, mesh, buf.Ptr, count);
             c.DepthPrePassEnd();
             expected = expected + 1;
         }
@@ -171,7 +170,7 @@ class Game3DLitInstancingParityTest {
         model.ToColumnMajorPtr(middle);
         Span<float> tint = new Span<float>(middle + 64, 4);
         bool pixels = true;
-        int[] reference = null;
+        int[] reference = new int[0];
         for (int pass = 0; pass < 2; pass = pass + 1) {
             int color = pass == 0 ? -1 : unchecked((int)0xFF00FFFF);
             if (pass == 1) { tint[0] = 0.0f; }
@@ -290,7 +289,7 @@ class Game3DLitInstancingParityTest {
             if (i == 2) { c.BeginFrame3D(); }
             int ok = c.DrawMesh3DEx(i == 3 ? handle : mesh, id, id, i == 2 ? 0x40336699 : tint, "");
             if (i == 2) { c.EndFrame3D(); }
-            if (i == 1) { ok = ok * c.PostProcess3D(1.0f, 0, 0.0f, 1.0f, 0.0f); }
+            if (i == 1) { ok = ok * CanvasGameExtensions.PostProcess3D(c, 1.0f, 0, 0.0f, 1.0f, 0.0f); }
             int x = i < 2 ? 2 : 128;
             int y = i < 2 ? 2 : 80;
             c.FillRect(x, y, 4, 4, red);
@@ -395,7 +394,7 @@ class Game3DLitInstancingParityTest {
         c.EndFrame3D();
         int[] framedRefPx = CapturePixels(c, W, H);
 
-        MeshBatch batch = MeshBatch.Create(64);
+        MeshBatch? batch = MeshBatch.Create(64);
         bool capOk = batch != null && batch.Capacity() >= 64;
         int shOk = 0;
         int litOk = 0;
@@ -516,7 +515,7 @@ class Game3DLitInstancingParityTest {
         c.SetCamera3D(0.0f, 0.0f, 5.0f);
         Mat4 flatVP = flatCam.ViewProjectionMatrix();
 
-        MeshBatch rotBatch = MeshBatch.Create(8);
+        MeshBatch? rotBatch = MeshBatch.Create(8);
         c.Clear(bg);
         if (rotBatch != null) {
             rotBatch.Begin();
@@ -580,9 +579,11 @@ class Game3DLitInstancingParityTest {
     }
 
     public static void Main() {
+        try {
         bool ok3d = TestLitInstancingAndFrameSession();
         bool okInput = TestCursorAndPointerLockApi();
         Console.WriteLine("lit-instancing-and-frame-session: " + Convert.ToString(ok3d ? 1 : 0));
         Console.WriteLine("cursor-and-pointer-lock-api: " + Convert.ToString(okInput ? 1 : 0));
+            } catch (Exception ex) { Console.WriteLine(ex.Message); Environment.Exit(1); }
     }
 }

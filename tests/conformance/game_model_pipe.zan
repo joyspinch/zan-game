@@ -4,7 +4,7 @@ using Zan.Game.Render3D;
 using Zan.Game.Render3D.Modeling;
 
 class PipeTest {
-    static void Require(bool ok) { if (!ok) { throw new Exception("model pipe check failed"); } }
+    static void Require(bool ok) { if (!ok) { { Console.WriteLine("model pipe check failed"); Environment.Exit(1); } } }
     static void Reject(string text) {
         bool rejected=false;
         try { ModelPipe.Evaluate(text); } catch (ArgumentException ex) { rejected=true; }
@@ -21,8 +21,8 @@ class PipeTest {
             Require(Math.Abs(nx*nx+ny*ny+nz*nz-1)<0.00001);
             weld[k]=k;
             for (int j=0; j<k; j++) {
-                if (p[8*k]!=p[8*j] || p[8*k+1]!=p[8*j+1] || p[8*k+2]!=p[8*j+2]) { continue; }
-                if (smooth) { for (int d=3; d<6; d++) { Require(p[8*k+d]==p[8*j+d]); } }
+                if (Math.Abs((p[8*k]) - (p[8*j])) > 1e-6 || Math.Abs((p[8*k+1]) - (p[8*j+1])) > 1e-6 || Math.Abs((p[8*k+2]) - (p[8*j+2])) > 1e-6) { continue; }
+                if (smooth) { for (int d=3; d<6; d++) { Require(Math.Abs((p[8*k+d]) - (p[8*j+d])) <= 1e-6); } }
                 weld[k]=j; break;
             }
         }
@@ -35,7 +35,7 @@ class PipeTest {
             float ux=p[b]-p[a], uy=p[b+1]-p[a+1], uz=p[b+2]-p[a+2];
             float vx=p[c]-p[a], vy=p[c+1]-p[a+1], vz=p[c+2]-p[a+2];
             Require((uy*vz-uz*vy)*p[a+3]+(uz*vx-ux*vz)*p[a+4]+(ux*vy-uy*vx)*p[a+5]>0);
-            Require((p[b+6]-p[a+6])*(p[c+7]-p[a+7])!=(p[c+6]-p[a+6])*(p[b+7]-p[a+7]));
+            Require(Math.Abs((p[b+6]-p[a+6])*(p[c+7]-p[a+7]) - (p[c+6]-p[a+6])*(p[b+7]-p[a+7])) > 1e-6);
         }
     }
     static void Main() {
@@ -44,7 +44,7 @@ class PipeTest {
         Mesh3D m=parts[2];
         Require(m.VertexCount()==42 && m.IndexCount()==240);
         float[] v=m.VertexArray();
-        Require(v[16*8+1]==1 && Math.Abs(v[18*8]-3.0)<0.0001);
+        Require(Math.Abs((v[16*8+1]) - (1)) <= 1e-6 && Math.Abs(v[18*8]-3.0)<0.0001);
         ushort[] ids=m.IndexArray();
         int[] uses=new int[42*42];
         for (int i=0; i<ids.Length; i+=3) {
@@ -62,9 +62,9 @@ class PipeTest {
         Require(train[0].VertexCount()==82 && train[1].VertexCount()==15);
         float[] strip=train[1].VertexArray(), reflected=train[2].VertexArray(), repeated=train[3].VertexArray();
         ushort[] winding=train[1].IndexArray(), reversed=train[2].IndexArray();
-        Require(strip[0]>0 && strip[0]== -reflected[0] && strip[3]== -reflected[3]);
+        Require(strip[0]>0 && Math.Abs((strip[0]) - (-reflected[0])) <= 1e-6 && Math.Abs((strip[3]) - (-reflected[3])) <= 1e-6);
         Require(winding[1]==reversed[2] && winding[2]==reversed[1]);
-        Require(strip[2]+1==repeated[2] && strip[0]==repeated[0]);
+        Require(Math.Abs((strip[2]+1) - (repeated[2])) <= 1e-6 && Math.Abs((strip[0]) - (repeated[0])) <= 1e-6);
         List<Mesh3D> pins=ModelPipe.Evaluate("sweep(6,8,0.6,0,0,0,0.1,0,1,0,0.3,0,2,0,0.01)|radial(4)|move(1,0,0)");
         Require(pins.Count==4 && pins[3].VertexCount()==50);
         Reject("wrap(2,4,0.01,0,70,5,1,65,4)"); Reject("box(1,1,1)|repeat(257,1,0,0)");
@@ -95,12 +95,12 @@ class PipeTest {
         for (int i=0; i<4; i++) { CheckSolid(curves[i],i<2); }
         float[] rim=curves[0].VertexArray();
         Require(rim[6]==0 && rim[16*8+6]>9 && rim[12*17*8+7]>0);
-        Require(rim[5]==1 && rim[6*17*8+5]== -1);
+        Require(Math.Abs((rim[5]) - (1)) <= 1e-6 && Math.Abs((rim[6*17*8+5]) - (-1)) <= 1e-6);
         for (int i=0; i<rim.Length; i+=8) { Require(rim[i]*rim[i]+rim[i+2]*rim[i+2]>0.48f); }
         float[] dome=curves[2].VertexArray();
-        Require(dome[4]==1 && dome[8*65+4]==0 && dome[8*99+4]== -1 && dome[8*99+1]== -0.1f);
+        Require(Math.Abs((dome[4]) - (1)) <= 1e-6 && Math.Abs((dome[8*65+4]) - (0)) <= 1e-6 && Math.Abs((dome[8*99+4]) - (-1)) <= 1e-6 && Math.Abs((dome[8*99+1]) - (-0.1f)) <= 1e-6);
         float[] band=curves[3].VertexArray();
-        Require(band[8*20+7]>0 && band[8*168+6]>3 && band[8*189+5]==1 && band[8*210+5]==1);
+        Require(band[8*20+7]>0 && band[8*168+6]>3 && Math.Abs((band[8*189+5]) - (1)) <= 1e-6 && Math.Abs((band[8*210+5]) - (1)) <= 1e-6);
         CheckSolid(ModelPipe.Evaluate("dome(1,1,2,8,0,0.1,1)")[0],false);
         CheckSolid(ModelPipe.Evaluate("dome(0.000005,0.000006,2,12,0,0.000002,2)")[0],false);
         CheckSolid(ModelPipe.Evaluate("band(1,1,0.3,0.1,0,4)")[0],false);

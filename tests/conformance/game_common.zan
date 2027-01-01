@@ -245,8 +245,8 @@ public class GameCommonTests {
         CheckEq("inv-add-all", inv.Add("potion", 5, 3), 0L);
         CheckEq("inv-total", inv.TotalOf("potion"), 5L);
         CheckEq("inv-used-slots", inv.UsedSlots(), 2L);
-        InventorySlot slot0 = inv.SlotAt(0);
-        InventorySlot slot1 = inv.SlotAt(1);
+        InventorySlot? slot0 = inv.SlotAt(0);
+        InventorySlot? slot1 = inv.SlotAt(1);
         Check("inv-slot0-not-null", slot0 != null);
         Check("inv-slot1-not-null", slot1 != null);
         if (slot0 != null) { CheckEq("inv-slot0-count", slot0.count, 3L); }
@@ -265,7 +265,7 @@ public class GameCommonTests {
         inv.Remove("potion", 100);
         CheckEq("inv-total-after-drain", inv.TotalOf("potion"), 0L);
         CheckEq("inv-slots-freed", inv.UsedSlots(), 0L);
-        InventorySlot drained = inv.SlotAt(0);
+        InventorySlot? drained = inv.SlotAt(0);
         Check("inv-slot0-not-null-2", drained != null);
         if (drained != null) {
             Check("inv-slot-cleared", drained.IsEmpty());

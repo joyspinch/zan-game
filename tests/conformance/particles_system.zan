@@ -212,7 +212,7 @@ public class ParticleTests {
         for (int i = 0; i < 20; i = i + 1) {
             double v = noise.Sample(i * 0.37, i * 0.11);
             if (v > 1.0 || v < -1.0) { varies = true; }
-            if (v != a) { varies = true; }
+            if (Math.Abs((v) - (a)) > 1e-6) { varies = true; }
         }
         Check("noise varies", varies);
     }

@@ -9,6 +9,7 @@ namespace Zan.Game.Combat3D;
 // - 建树期：3 轴 8-Bin SAH O(N log N) 分区 + 叶子三角形连续内存重排（预计算边向量 a, e1, e2）+ 最大表面积优先折叠为 4 叉 QBVH
 // - 查询期：基于可移植硬件向量 Vec<4, float>（x86 SSE/AVX 与 ARM64 NEON）单指令并行求交 4 个子包围盒
 // - 全栈帧无锁遍历（InlineArray<96, int/float>）+ 寄存器驻留最近子节点 + Minkowski 射线盒精确扫掠剪枝 + 无限平面热启动保守推进
+[ThreadSafe]
 public class StaticMeshBvh3D {
     private const int LEAF_MAX_TRIS = 4;
     private const int SAH_BINS = 8;

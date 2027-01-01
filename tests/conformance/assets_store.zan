@@ -73,7 +73,7 @@ public class AssetTests {
         AssetManifest back = AssetManifest.FromJson(json);
         CheckEq("manifest-roundtrip-count", back.Count(), 4L);
         Check("manifest-roundtrip-has-scene", back.Contains("scene"));
-        AssetEntry e = back.Get("tex/b");
+        AssetEntry? e = back.Get("tex/b");
         Check("manifest-roundtrip-dep", e != null && e.depends.Count == 1
             && e.depends[0] == "tex/a");
         Check("manifest-roundtrip-kind", e != null && e.kind == AssetKind.Texture);
@@ -338,7 +338,7 @@ public class AssetTests {
     private static void TestFileProvider() {
         FileAssetProvider p = new FileAssetProvider("tests/conformance");
         // 该目录存在但里面没有这个文件 → 读不到
-        byte[] data = null;
+        byte[] data = new byte[0];
         bool got = p.TryRead("definitely-not-here.bin", out data);
         Check("fileprov-missing-returns-false", !got);
         Check("fileprov-missing-data-null", data == null);
@@ -347,7 +347,7 @@ public class AssetTests {
         // 用本用例自己的源文件当资源（它在仓库里必然存在）
         FileAssetProvider p2 = new FileAssetProvider("tests/conformance");
         Check("fileprov-exists-real", p2.Exists("assets_store.zan"));
-        byte[] real = null;
+        byte[] real = new byte[0];
         bool ok = p2.TryRead("assets_store.zan", out real);
         Check("fileprov-read-real", ok && real != null && real.Length > 0);
     }

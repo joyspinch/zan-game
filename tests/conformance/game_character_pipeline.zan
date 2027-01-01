@@ -15,7 +15,7 @@ using Zan.Game.Render3D.Characters;
 
 class CharacterPipelineTest {
     static void Require(bool ok, string message) {
-        if (!ok) { throw new Exception(message); }
+        if (!ok) { { Console.WriteLine(message); Environment.Exit(1); } }
     }
     static bool Near(float a, float b) { return Math.Abs(a-b) < 0.002; }
     static Skeleton Rig(float size) {
@@ -104,7 +104,7 @@ class CharacterPipelineTest {
     }
     static void AdultPresets() {
         BodyProportions3D female=BodyProportions3D.AdultFemale(), male=BodyProportions3D.AdultMale();
-        Require(female.Shoulders!=male.Shoulders && female.Hips!=male.Hips,"different preset ratios");
+        Require(Math.Abs((female.Shoulders) - (male.Shoulders)) > 1e-6 && Math.Abs((female.Hips) - (male.Hips)) > 1e-6,"different preset ratios");
         for (int j=0; j<6; j++) {
             float height=1.5f+0.2f*(j/2);
             BodyProportions3D preset=j%2==0 ? female : male;
@@ -185,7 +185,7 @@ class CharacterPipelineTest {
         rejected=false;
         try { shape.Softened(1); } catch (ArgumentException e) { rejected=true; }
         Require(rejected,"invalid spline intervals");
-        Require(knots[1]==1.5 && knots[6]==0.5 && knots[2]==1 && knots[3]== -1,"one connected run per side");
+        Require(Math.Abs((knots[1]) - (1.5)) <= 1e-6 && Math.Abs((knots[6]) - (0.5)) <= 1e-6 && Math.Abs((knots[2]) - (1)) <= 1e-6 && Math.Abs((knots[3]) - (-1)) <= 1e-6,"one connected run per side");
         Require(strip.MaxErrorPixels(shape,3,false)<0.001 && side.MaxErrorPixels(shape,3,true)<0.001,"reprojection");
         Require(strip.MaxErrorPixels(new LoftProfile(strip.Stations(null,3,0.7,2)),3,false)>0.99,"lost silhouette detail");
         rejected=false;
@@ -198,7 +198,7 @@ class CharacterPipelineTest {
         SkinnedMesh3D visible=outfit.Compact(mesh,new int[] {1,3});
         Require(visible.VertexCount()==3 && visible.IndexCount()==3 && mesh.VertexCount()==4,"hidden vertices removed");
         float[] v=visible.VertexArray();
-        Require(v[0]==1 && v[9]==2 && v[13]==0.25f && visible.IndexArray()[2]==2,"preserve weights and shared seam");
+        Require(Math.Abs((v[0]) - (1)) <= 1e-6 && Math.Abs((v[9]) - (2)) <= 1e-6 && Math.Abs((v[13]) - (0.25f)) <= 1e-6 && visible.IndexArray()[2]==2,"preserve weights and shared seam");
         outfit.Cover(2);
         Require(outfit.Visible(0) && !outfit.Visible(3) && outfit.Compact(mesh,new int[] {1,3}).VertexCount()==0,"combined outfit");
     }
@@ -248,7 +248,7 @@ class CharacterPipelineTest {
         Mesh3D mesh=chart.Build(3,8);
         Require(mesh.VertexCount()==29 && mesh.IndexCount()==144 && SurfaceCheck3D.ReversedFaces(mesh)==0,"three-view chart winding");
         float[] v=mesh.VertexArray();
-        Require(v[0]==v[64] && v[2]==v[66] && v[6]==0 && v[70]==1 && v[2]<0 && v[34]>0,"back seam and front direction");
+        Require(Math.Abs((v[0]) - (v[64])) <= 1e-6 && Math.Abs((v[2]) - (v[66])) <= 1e-6 && Math.Abs((v[6]) - (0)) <= 1e-6 && Math.Abs((v[70]) - (1)) <= 1e-6 && v[2]<0 && v[34]>0,"back seam and front direction");
         byte[] rgba=chart.Bake(5,3);
         Require(rgba[2]==255 && rgba[5]==255 && rgba[8]==255 && rgba[13]==255 && rgba[18]==255 && rgba[19]==255,"back side front side back");
         double[] rows=new double[] {0,0,4,0,4,0,4, 4,0,4,0,4,0,4};

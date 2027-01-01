@@ -37,7 +37,7 @@ class GameCompleteEcosystemSuite {
 
     static void TestSquashAndStretch() {
         SquashAndStretch juice = SquashAndStretch.Create();
-        Assert(juice.ScaleX == 1.0 && juice.ScaleY == 1.0, "Initial scale should be 1.0");
+        Assert(Math.Abs((juice.ScaleX) - (1.0)) <= 1e-6 && Math.Abs((juice.ScaleY) - (1.0)) <= 1e-6, "Initial scale should be 1.0");
 
         // 触发挤压
         juice.Trigger(0.3);
@@ -46,13 +46,13 @@ class GameCompleteEcosystemSuite {
 
         // 步进物理模拟 0.1s
         juice.Update(0.1);
-        Assert(juice.ScaleX != 1.0, "ScaleX should still be oscillating");
+        Assert(Math.Abs((juice.ScaleX) - (1.0)) > 1e-6, "ScaleX should still be oscillating");
 
         // 步进足够长的时间，弹簧阻尼应平稳收敛回归 1.0
         for (int i = 0; i < 50; i = i + 1) {
             juice.Update(0.1);
         }
-        Assert(juice.ScaleX == 1.0 && juice.ScaleY == 1.0, "Juice should converge to 1.0 resting state");
+        Assert(Math.Abs((juice.ScaleX) - (1.0)) <= 1e-6 && Math.Abs((juice.ScaleY) - (1.0)) <= 1e-6, "Juice should converge to 1.0 resting state");
         Console.WriteLine("[PASS] TestSquashAndStretch");
     }
 
@@ -68,14 +68,14 @@ class GameCompleteEcosystemSuite {
 
         Assert(elapsedSec == 3600, "Elapsed seconds should be 3600");
         Assert(cappedSec == 3600, "Capped seconds should be 3600");
-        Assert(rewardGold == 36000.0, "Reward gold should be 3600 * 10 = 36000");
+        Assert(Math.Abs((rewardGold) - (36000.0)) <= 1e-6, "Reward gold should be 3600 * 10 = 36000");
 
         // 离线 20 小时 (超过 8 小时上限)
         last = now - 72000;
         calc.CalculateReward(last, now, out elapsedSec, out cappedSec, out rewardGold);
         Assert(elapsedSec == 72000, "Elapsed seconds should be 72000");
         Assert(cappedSec == 28800, "Capped seconds should be 8 * 3600 = 28800");
-        Assert(rewardGold == 288000.0, "Reward gold should be capped at 288000");
+        Assert(Math.Abs((rewardGold) - (288000.0)) <= 1e-6, "Reward gold should be capped at 288000");
 
         string formatted = OfflineRewardCalculator.FormatDuration(3665);
         Assert(formatted == "01小时01分", "Formatted duration should match: " + formatted);

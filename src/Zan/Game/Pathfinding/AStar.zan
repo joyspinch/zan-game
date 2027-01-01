@@ -96,17 +96,32 @@ public class AStar {
             double[] closedCost = ws.ClosedCost;
             OpenHeap open = ws.Open;
 
+            int mapW = map.width;
+            int mapH = map.height;
             double minCost = map.MinCost();
-            int startIndex = map.Index(start.x, start.y);
-            int goalIndex = map.Index(goal.x, goal.y);
+            bool isUniformMap = map.IsUniformCost();
+            bool allowDiag = options.allowDiagonal;
+            bool uniformStep = options.uniformStepCost;
+            bool allowCorner = options.allowCornerCutting;
+            double hWeight = options.heuristicWeight;
+            int maxExp = options.maxExpansions;
+            int gx = goal.x;
+            int gy = goal.y;
+            int dirCount = allowDiag ? 8 : 4;
+            int[] dxArr = AStar.s_dx;
+            int[] dyArr = AStar.s_dy;
+            double diagCost = uniformStep ? minCost : minCost * 1.4142135623730951;
+
+            int startIndex = start.y * mapW + start.x;
+            int goalIndex = gy * mapW + gx;
             stamps[startIndex] = stamp;
             g[startIndex] = 0.0;
             cameFrom[startIndex] = startIndex;
             closed[startIndex] = (byte)0;
             closedCost[startIndex] = 1e300;
 
-            double startH = AStar.HeuristicCoords(start.x, start.y, goal.x, goal.y, options, minCost);
-            open.Push(startIndex, startH * options.heuristicWeight, startH);
+            double startH = AStar.HeuristicCoords(start.x, start.y, gx, gy, options, minCost);
+            open.Push(startIndex, startH * hWeight, startH);
 
             int expansions = 0;
             while (!open.IsEmpty()) {
@@ -119,31 +134,34 @@ public class AStar {
                 expansions = expansions + 1;
 
                 if (current == goalIndex) {
-                    CellPath found = AStar.Reconstruct(cameFrom, current, map.width);
+                    CellPath found = AStar.Reconstruct(cameFrom, current, mapW);
                     found.expandedNodes = expansions;
                     return found;
                 }
 
-                if (options.maxExpansions > 0 && expansions > options.maxExpansions) {
+                if (maxExp > 0 && expansions > maxExp) {
                     break;
                 }
 
-                int cx = current % map.width;
-                int cy = current / map.width;
-                for (int d = 0; d < 8; d = d + 1) {
+                int cx = current % mapW;
+                int cy = current / mapW;
+                double curG = g[current];
+                for (int d = 0; d < dirCount; d = d + 1) {
                     bool diagonal = d >= 4;
-                    if (diagonal && !options.allowDiagonal) { continue; }
-                    int nx = cx + AStar.s_dx[d];
-                    int ny = cy + AStar.s_dy[d];
+                    int nx = cx + dxArr[d];
+                    int ny = cy + dyArr[d];
+                    if (nx < 0 || ny < 0 || nx >= mapW || ny >= mapH) { continue; }
                     if (!map.IsWalkable(nx, ny)) { continue; }
-                    if (diagonal && !options.allowCornerCutting) {
-                        if (!map.IsWalkable(cx + AStar.s_dx[d], cy)) { continue; }
-                        if (!map.IsWalkable(cx, cy + AStar.s_dy[d])) { continue; }
+                    if (diagonal && !allowCorner) {
+                        if (!map.IsWalkable(nx, cy)) { continue; }
+                        if (!map.IsWalkable(cx, ny)) { continue; }
                     }
 
-                    double step = CellPath.StepCostCoords(map, cx, cy, nx, ny, options.uniformStepCost);
-                    double next = g[current] + step;
-                    int nextIndex = map.Index(nx, ny);
+                    double step = isUniformMap
+                        ? (diagonal ? diagCost : minCost)
+                        : CellPath.StepCostCoords(map, cx, cy, nx, ny, uniformStep);
+                    double next = curG + step;
+                    int nextIndex = ny * mapW + nx;
                     bool vis = stamps[nextIndex] == stamp;
                     if (!vis || next < g[nextIndex] - 0.000000000001) {
                         if (!vis) {
@@ -153,8 +171,22 @@ public class AStar {
                         }
                         g[nextIndex] = next;
                         cameFrom[nextIndex] = current;
-                        double h = AStar.HeuristicCoords(nx, ny, goal.x, goal.y, options, minCost);
-                        open.Push(nextIndex, next + h * options.heuristicWeight, h);
+                        int hdx = nx - gx;
+                        if (hdx < 0) { hdx = -hdx; }
+                        int hdy = ny - gy;
+                        if (hdy < 0) { hdy = -hdy; }
+                        double hDist;
+                        if (uniformStep) {
+                            hDist = hdx > hdy ? (double)hdx : (double)hdy;
+                        } else if (allowDiag) {
+                            int mn = hdx < hdy ? hdx : hdy;
+                            int mx = hdx > hdy ? hdx : hdy;
+                            hDist = (double)mx + 0.4142135623730951 * (double)mn;
+                        } else {
+                            hDist = (double)(hdx + hdy);
+                        }
+                        double h = hDist * minCost;
+                        open.Push(nextIndex, next + h * hWeight, h);
                     }
                 }
             }

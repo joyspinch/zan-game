@@ -49,7 +49,7 @@ class GameScreenLightingTest {
         // 求逆正确性
         float[] vpArr = new float[16];
         vp.CopyToRowMajorArray(vpArr);
-        float[] inv = CanvasGameExtensions.Invert4x4(vpArr);
+        float[] inv = CanvasGameExtensions.Invert4x4(vpArr)!;
         Mat4 im = new Mat4();
         for (int i = 0; i < 16; i = i + 1) { im[i] = inv[i]; }
         Mat4 prod = Mat4.Mul(vp, im);

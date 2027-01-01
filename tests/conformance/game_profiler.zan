@@ -46,7 +46,7 @@ public class GameProfilerTests {
         }
     }
 
-    private static void CheckStr(string name, string actual, string expected) {
+    private static void CheckStr(string name, string? actual, string expected) {
         if (actual != expected) {
             failures = failures + 1;
             Console.WriteLine("FAIL " + name + " actual=[" + actual + "] expected=[" + expected + "]");
@@ -226,8 +226,8 @@ public class GameProfilerTests {
         List<Hotspot> hs = FrameAnalyzer.Hotspots(res.frames, 0);
         CheckEq("hot/count", hs.Count, 2);
         // render 累计 56 > update 累计 24 → render 在前。
-        CheckStr("hot/first", hs[0].name, "render");
-        CheckStr("hot/second", hs[1].name, "update");
+        CheckStr("hot/first", hs![0].name, "render");
+        CheckStr("hot/second", hs![1].name, "update");
         CheckNear("hot/render-total", hs[0].totalMs, 56.0, 1e-9);
         CheckNear("hot/render-mean", hs[0].meanMs, 11.2, 1e-9);
         // render 值 8,9,20,10,9 → 排序 8,9,9,10,20 → 中位(第3)=9，p95(第5)=20
@@ -245,7 +245,7 @@ public class GameProfilerTests {
         // 截断：topN=1 只给一个。
         List<Hotspot> one = FrameAnalyzer.Hotspots(res.frames, 1);
         CheckEq("hot/topn", one.Count, 1);
-        CheckStr("hot/topn-name", one[0].name, "render");
+        CheckStr("hot/topn-name", one![0].name, "render");
 
         // 同耗时按名字升序（输出必须确定，不能靠字典遍历顺序）。
         string tie = "";
@@ -254,8 +254,8 @@ public class GameProfilerTests {
         tie = tie + "prof frame=1 total=10.000\n";
         ProfParseResult tr = ProfBillParser.Parse(tie);
         List<Hotspot> th = FrameAnalyzer.Hotspots(tr.frames, 0);
-        CheckStr("hot/tie-first", th[0].name, "alpha");
-        CheckStr("hot/tie-second", th[1].name, "beta");
+        CheckStr("hot/tie-first", th![0].name, "alpha");
+        CheckStr("hot/tie-second", th![1].name, "beta");
     }
 
     // ---- 超预算归因 ----
@@ -265,7 +265,7 @@ public class GameProfilerTests {
         List<Hotspot> at = FrameAnalyzer.OverBudgetAttribution(res.frames, budget, 0);
         // 只有第 2、3 两帧（18 / 30）进归因。
         CheckEq("attr/count", at.Count, 2);
-        CheckStr("attr/first", at[0].name, "render");
+        CheckStr("attr/first", at![0].name, "render");
         CheckEq("attr/frames", at[0].framesPresent, 2);
         // render 9 + 20 = 29；update 5 + 6 = 11
         CheckNear("attr/render-total", at[0].totalMs, 29.0, 1e-9);
@@ -288,9 +288,9 @@ public class GameProfilerTests {
         }
         CheckEq("ring/count", ring.Count(), 3);
         // 满了以后覆盖最老的：留下 3、4、5。
-        FrameSample oldest = ring.At(0);
-        FrameSample middle = ring.At(1);
-        FrameSample newest = ring.At(2);
+        FrameSample? oldest = ring.At(0);
+        FrameSample? middle = ring.At(1);
+        FrameSample? newest = ring.At(2);
         Check("ring/oldest-not-null", oldest != null);
         Check("ring/middle-not-null", middle != null);
         Check("ring/newest-not-null", newest != null);

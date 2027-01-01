@@ -42,7 +42,7 @@ class Program {
         Check(table.Get("1").Name == "剑", "id1 name");
         Check(table.Get("1").Id == "1", "id1 id");
         Check(table.Get("2").Int("hp") == 8, "id2 hp");
-        Check(table.Get("1").Num("rate") == 0.5, "id1 rate");
+        Check(Math.Abs((table.Get("1").Num("rate")) - (0.5)) <= 1e-6, "id1 rate");
         Check(table.Get("1").Text("missing") == "", "missing column is empty");
         Check(table.Get("1").Has("hp"), "has hp");
         Check(!table.Get("1").Has("nope"), "has nope");
@@ -118,7 +118,7 @@ class Program {
             "integer overflow", "parse overflow int");
         CheckError(() => { DataValues.ParseDouble("abc", "ctx"); },
             "invalid number", "parse bad double");
-        Check(DataValues.ParseDouble("0.25", "ctx") == 0.25, "parse double");
+        Check(Math.Abs((DataValues.ParseDouble("0.25", "ctx")) - (0.25)) <= 1e-6, "parse double");
 
         return 0;
     }

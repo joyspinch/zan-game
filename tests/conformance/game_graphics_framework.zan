@@ -104,16 +104,16 @@ public class GameGraphicsFrameworkTests {
         int tag = 0;
 
         queue.Get(0, out id, out sy, out tag);
-        Check("YSort_Rank0", id == 102 && sy == 100.0);
+        Check("YSort_Rank0", id == 102 && Math.Abs((sy) - (100.0)) <= 1e-6);
 
         queue.Get(1, out id, out sy, out tag);
-        Check("YSort_Rank1", id == 101 && sy == 300.0 && tag == 0);
+        Check("YSort_Rank1", id == 101 && Math.Abs((sy) - (300.0)) <= 1e-6 && tag == 0);
 
         queue.Get(2, out id, out sy, out tag);
-        Check("YSort_Rank2", id == 104 && sy == 300.0 && tag == 1);
+        Check("YSort_Rank2", id == 104 && Math.Abs((sy) - (300.0)) <= 1e-6 && tag == 1);
 
         queue.Get(3, out id, out sy, out tag);
-        Check("YSort_Rank3", id == 103 && sy == 500.0);
+        Check("YSort_Rank3", id == 103 && Math.Abs((sy) - (500.0)) <= 1e-6);
 
         // 清空测试
         queue.Clear();

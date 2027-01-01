@@ -33,7 +33,7 @@ class Program {
         hero.SetHealth(20);
         ArcadeEntity enemy = world.Spawn(1, 2, 30.0, 0.0, 20.0, 20.0);
         enemy.SetHealth(10);
-        ArcadeEntity closest = world.FindClosestEnemy(hero, 100.0);
+        ArcadeEntity? closest = world.FindClosestEnemy(hero, 100.0);
         if (closest == null) { Console.WriteLine("null:closest"); return; }
         Console.WriteLine("closest=" + Convert.ToString(closest.Id()));
 

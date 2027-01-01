@@ -151,7 +151,7 @@ class Game3DPbrOrmCutoutTest {
             + "\"pbrMetallicRoughness\":{\"metallicFactor\":0.8,\"roughnessFactor\":0.6,"
             + "\"metallicRoughnessTexture\":{\"index\":1}},"
             + "\"occlusionTexture\":{\"index\":2,\"strength\":0.75}}]}";
-        GltfModel model = GltfLoader.LoadGltfBytes(Encoding.UTF8.GetBytes(gltfJson), null, "");
+        GltfModel? model = GltfLoader.LoadGltfBytes(Encoding.UTF8.GetBytes(gltfJson), null, "");
         bool gltfOk = model != null && model.MaterialCount == 1
             && model.Materials[0].AlphaMode == "MASK"
             && model.Materials[0].AlphaCutoff > 0.41f && model.Materials[0].AlphaCutoff < 0.43f

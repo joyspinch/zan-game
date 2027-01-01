@@ -32,7 +32,7 @@ public class Program {
         Check("Tilemap_ColCount", colliders.Count == 1);
         if (colliders.Count > 0) {
             Rect2 r = colliders[0];
-            Check("Tilemap_ColBounds", r.x == 0.0 && r.y == 0.0 && r.width == 128.0 && r.height == 32.0);
+            Check("Tilemap_ColBounds", Math.Abs((r.x) - (0.0)) <= 1e-6 && Math.Abs((r.y) - (0.0)) <= 1e-6 && Math.Abs((r.width) - (128.0)) <= 1e-6 && Math.Abs((r.height) - (32.0)) <= 1e-6);
         }
     }
 
@@ -49,7 +49,7 @@ public class Program {
         TiledMap loaded = TiledLoader.LoadJson(fakeJson);
         Check("Loader_Dimensions", loaded.cols == 3 && loaded.rows == 2 && loaded.tileWidth == 16);
 
-        TileLayer g = loaded.GetLayer("Ground");
+        TileLayer? g = loaded.GetLayer("Ground");
         Check("Loader_LayerExists", g != null);
         if (g != null) {
             Check("Loader_TileValue", g.GetTile(0, 0) == 1 && g.GetTile(2, 0) == 0 && g.GetTile(1, 1) == 2);
@@ -77,7 +77,7 @@ public class Program {
         // 听者位于 (100, 100)
         // 音源位于 (100, 100) -> 距离为 0，音量全满，声相 0
         MixerBus.SpatialResult res1 = MixerBus.EvaluateSpatial2D(100.0, 100.0, 100.0, 100.0, 50.0, 500.0);
-        Check("Spatial_Center", res1.volume == 1.0 && res1.pan == 0.0 && res1.distance == 0.0);
+        Check("Spatial_Center", Math.Abs((res1.volume) - (1.0)) <= 1e-6 && res1.pan == 0.0 && res1.distance == 0.0);
 
         // 音源位于完全右侧偏远距离 (400, 100) -> dx = 300, dist = 300
         // pan 偏向右侧 (pan > 0)，音量处于半衰减状态

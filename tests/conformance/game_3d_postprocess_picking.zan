@@ -182,7 +182,7 @@ class Game3DPostProcessPickingTest {
 
         pickRoot.AddChild(group);
 
-        ScenePickHit picked = ScenePicker3D.PickScreen(pickRoot, (int)sx, (int)sy, 800, 600, pitchedCam);
+        ScenePickHit? picked = ScenePicker3D.PickScreen(pickRoot, (int)sx, (int)sy, 800, 600, pitchedCam);
         bool pickerOk = picked != null && picked.Node == targetNode && picked.Distance > 0.0f;
         Console.WriteLine("scene-picker-3d: " + Convert.ToString(pickerOk ? 1 : 0));
 
