@@ -112,61 +112,14 @@ public class ProfileReport {
 
     // JSON 报告（给 CI / 看板 / 回归）。
     public string ToJson() {
-        JsonValue root = JsonValue.NewObject();
-        root.Set("frames", JsonValue.NewInt((long)this.frameCount));
-        root.Set("budgetMs", JsonValue.NewDouble(this.budgetMs));
-
-        JsonValue st = JsonValue.NewObject();
-        st.Set("count", JsonValue.NewInt((long)this.stats.count));
-        st.Set("totalMs", JsonValue.NewDouble(this.stats.totalMs));
-        st.Set("meanMs", JsonValue.NewDouble(this.stats.meanMs));
-        st.Set("medianMs", JsonValue.NewDouble(this.stats.medianMs));
-        st.Set("p90Ms", JsonValue.NewDouble(this.stats.p90Ms));
-        st.Set("p95Ms", JsonValue.NewDouble(this.stats.p95Ms));
-        st.Set("p99Ms", JsonValue.NewDouble(this.stats.p99Ms));
-        st.Set("minMs", JsonValue.NewDouble(this.stats.minMs));
-        st.Set("maxMs", JsonValue.NewDouble(this.stats.maxMs));
-        st.Set("overBudgetCount", JsonValue.NewInt((long)this.stats.overBudgetCount));
-        st.Set("overBudgetRatio", JsonValue.NewDouble(this.stats.overBudgetRatio));
-        st.Set("stutterRunCount", JsonValue.NewInt((long)this.stats.stutterRunCount));
-        st.Set("longestStutterRun", JsonValue.NewInt((long)this.stats.longestStutterRun));
-        root.Set("stats", st);
-
-        root.Set("untrackedShare", JsonValue.NewDouble(this.untrackedShare));
-        root.Set("hotspots", HotspotsToJson(this.hotspots));
-        root.Set("attribution", HotspotsToJson(this.attribution));
-
-        JsonValue stutters = JsonValue.NewArray();
-        for (int i = 0; i < this.stutters.Count; i = i + 1) {
-            JsonValue r = JsonValue.NewObject();
-            r.Set("startFrame", JsonValue.NewInt(this.stutters[i].startFrame));
-            r.Set("endFrame", JsonValue.NewInt(this.stutters[i].endFrame));
-            r.Set("count", JsonValue.NewInt((long)this.stutters[i].count));
-            r.Set("worstMs", JsonValue.NewDouble(this.stutters[i].worstMs));
-            r.Set("excessMs", JsonValue.NewDouble(this.stutters[i].excessMs));
-            stutters.Append(r);
-        }
-        root.Set("stutters", stutters);
-        return root.ToJson();
-    }
-
-    // 热点列表转 JSON 数组。
-    private static JsonValue HotspotsToJson(List<Hotspot> list) {
-        JsonValue arr = JsonValue.NewArray();
-        for (int i = 0; i < list.Count; i = i + 1) {
-            Hotspot h = list[i];
-            JsonValue o = JsonValue.NewObject();
-            o.Set("name", JsonValue.NewStr(h.name));
-            o.Set("framesPresent", JsonValue.NewInt((long)h.framesPresent));
-            o.Set("callsTotal", JsonValue.NewInt((long)h.callsTotal));
-            o.Set("totalMs", JsonValue.NewDouble(h.totalMs));
-            o.Set("meanMs", JsonValue.NewDouble(h.meanMs));
-            o.Set("medianMs", JsonValue.NewDouble(h.medianMs));
-            o.Set("p95Ms", JsonValue.NewDouble(h.p95Ms));
-            o.Set("maxMs", JsonValue.NewDouble(h.maxMs));
-            o.Set("share", JsonValue.NewDouble(h.share));
-            arr.Append(o);
-        }
-        return arr;
+        ProfileReportJsonDto dto = new ProfileReportJsonDto();
+        dto.Frames = this.frameCount;
+        dto.BudgetMs = this.budgetMs;
+        dto.Stats = this.stats;
+        dto.UntrackedShare = this.untrackedShare;
+        dto.Hotspots = this.hotspots;
+        dto.Attribution = this.attribution;
+        dto.Stutters = this.stutters;
+        return Json.Serialize(dto);
     }
 }

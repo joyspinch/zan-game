@@ -99,42 +99,37 @@ public class Inventory {
 
     // 序列化成 JSON 数组文本（每个非空槽一个对象）。
     public string ToJson() {
-        JsonValue? arr = JsonValue.NewArray();
+        List<InventorySlotDto> items = new List<InventorySlotDto>();
         for (int i = 0; i < this.slots.Count; i = i + 1) {
             InventorySlot s = this.slots[i];
             if (s == null || s.IsEmpty()) { continue; }
-            JsonValue obj = JsonValue.NewObject();
-            obj.PutStr("id", s.itemId);
-            obj.PutInt("count", (long)s.count);
-            obj.PutInt("max", (long)s.maxStack);
-            arr!.Append(obj);
+            InventorySlotDto d = new InventorySlotDto();
+            d.Id = s.itemId;
+            d.Count = s.count;
+            d.Max = s.maxStack;
+            items.Add(d);
         }
-        return arr!.ToJson();
+        return Json.Serialize(items);
     }
 
     // 从 JSON 恢复；解析失败或超出容量时返回 false 且不改动当前背包。
     public bool FromJson(string json) {
         if (json == null || json.Length == 0) { return false; }
-        JsonValue? arr = null;
+        List<InventorySlotDto>? items = null;
         try {
-            arr = JsonValue.Parse(json);
+            items = Json.Deserialize<List<InventorySlotDto>>(json);
         } catch (Exception ex) {
-            arr = null;
+            items = null;
         }
-        if (arr == null || !arr.IsArray()) { return false; }
+        if (items == null) { return false; }
 
         List<InventorySlot> loaded = new List<InventorySlot>();
-        int n = arr.Count();
-        for (int i = 0; i < n; i = i + 1) {
-            JsonValue obj = arr.At(i);
-            if (obj == null || !obj.IsObject()) { return false; }
-            string id = obj.Str("id", "");
-            int count = obj.Int("count", 0);
-            int max = obj.Int("max", 1);
-            if (id.Length == 0 || count <= 0 || max <= 0) { return false; }
-            InventorySlot s = new InventorySlot(max);
-            s.itemId = id;
-            s.count = count;
+        for (int i = 0; i < items.Count; i = i + 1) {
+            InventorySlotDto d = items[i];
+            if (d == null || d.Id == null || d.Id.Length == 0 || d.Count <= 0 || d.Max <= 0) { return false; }
+            InventorySlot s = new InventorySlot(d.Max);
+            s.itemId = d.Id;
+            s.count = d.Count;
             loaded.Add(s);
         }
 

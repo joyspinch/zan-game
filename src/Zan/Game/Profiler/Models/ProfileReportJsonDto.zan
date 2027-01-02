@@ -1,0 +1,27 @@
+using System.Collections.Generic;
+using Zan.Json;
+
+namespace Zan.Game.Profiler;
+
+public class ProfileReportJsonDto {
+    [JsonProperty("frames")]
+    public int Frames = 0;
+
+    [JsonProperty("budgetMs")]
+    public double BudgetMs = 0.0;
+
+    [JsonProperty("stats")]
+    public FrameStats Stats = new FrameStats();
+
+    [JsonProperty("untrackedShare")]
+    public double UntrackedShare = 0.0;
+
+    [JsonProperty("hotspots")]
+    public List<Hotspot> Hotspots = new List<Hotspot>();
+
+    [JsonProperty("attribution")]
+    public List<Hotspot> Attribution = new List<Hotspot>();
+
+    [JsonProperty("stutters")]
+    public List<StutterRun> Stutters = new List<StutterRun>();
+}

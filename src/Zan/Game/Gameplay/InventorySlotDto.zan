@@ -1,0 +1,14 @@
+using Zan.Json;
+
+namespace Zan.Game.Common;
+
+public class InventorySlotDto {
+    [JsonProperty("id")]
+    public string Id = "";
+
+    [JsonProperty("count")]
+    public int Count = 0;
+
+    [JsonProperty("max")]
+    public int Max = 1;
+}
